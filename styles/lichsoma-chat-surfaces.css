@@ -59,6 +59,7 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
 body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
 :is(.application:has(> .window-header), .window-app):not(:where(
     .sheet, .sheet *, .dx3rd-fvtt, .dx3rd-fvtt *, .dx3rd-system-window, .dx3rd-system-window *,
+    .system-lichsoma-ordem .ordem-dialog, .system-lichsoma-ordem .ordem-dialog *,
     .lichsoma-taskbar-filepicker, .lichsoma-taskbar-filepicker *,
     .lichsoma-retro-pc-com-terminal-window, .lichsoma-retro-pc-com-terminal-window *,
     .lichsoma-retro-pc-com-webfont-css-editor, .lichsoma-retro-pc-com-webfont-css-editor *,
@@ -158,6 +159,7 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
 body:is(.lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
 :is(.application:has(> .window-header), .window-app):not(:where(
     .sheet, .sheet *, .dx3rd-fvtt, .dx3rd-fvtt *, .dx3rd-system-window, .dx3rd-system-window *,
+    .system-lichsoma-ordem .ordem-dialog, .system-lichsoma-ordem .ordem-dialog *,
     .lichsoma-taskbar-filepicker, .lichsoma-taskbar-filepicker *,
     #chat, .chat-popout, #chat-notifications, .lichsoma-chat-log-archive-window,
     .lichsoma-retro-pc-com-terminal-window, .lichsoma-retro-pc-com-service-administration,
@@ -213,4 +215,45 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
         outline: 1px solid var(--speaker-surface-accent);
         outline-offset: -2px;
     }
+}
+
+/* Preserve native transparent utility controls. */
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) :is(button, a.button):is(.plain, .inline-control, .header-control):not(.ui-control):not(:where(.sheet, .sheet *)),
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) .sound-control:not(:where(.sheet, .sheet *)) {
+    --button-background-color: transparent;
+    --button-border-color: transparent;
+    --button-hover-background-color: transparent;
+    --button-hover-border-color: transparent;
+    --button-focus-outline-color: var(--speaker-surface-accent);
+    background: transparent;
+    border-color: transparent;
+}
+
+/* Repeat uses .inactive in both the docked and detached native playlists.
+ * Keep state colors during hover; use focus/hover outlines without new fills. */
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) .sound-control:not(:where(.sheet, .sheet *)) {
+    --button-text-color: var(--speaker-surface-text);
+    --button-hover-text-color: var(--button-text-color);
+    color: var(--button-text-color);
+}
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) .sound-control.inactive:not(:where(.sheet, .sheet *)) {
+    --button-text-color: var(--speaker-surface-muted);
+}
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) .sound-control:is([data-action="soundRepeat"], .fa-repeat, .fa-arrows-rotate):not(.inactive):not(:where(.sheet, .sheet *)),
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) .sound-control:is([data-action="soundStop"], .fa-stop, .fa-square):not(:where(.sheet, .sheet *)) {
+    --button-text-color: var(--speaker-surface-accent);
+    text-shadow: 0 0 3px color-mix(in srgb, var(--speaker-surface-accent) 35%, transparent);
+}
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) .sound-control:not(:disabled, [aria-disabled="true"]):hover:not(:where(.sheet, .sheet *)) {
+    outline: 1px solid var(--speaker-surface-border);
+    outline-offset: 1px;
+}
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) :is(.inline-control, .plain, .header-control):not(:disabled, [aria-disabled="true"]):focus-visible:not(:where(.sheet, .sheet *)) {
+    outline: 1px solid var(--speaker-surface-accent);
+    outline-offset: 2px;
+}
+body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red) :is(.sidebar-tab:not(#chat), .sidebar-popout, :where(#settings-config, #client-settings), .settings-config, .lichsoma-actor-grid-setting-app, .lichsoma-chat-sender-edit-app, .lichsoma-emotion-selector-app, .lichsoma-emotion-manager-app, .lichsoma-css-editor, .lichsoma-chat-log-archive-window) .sound-control:is(:disabled, [aria-disabled="true"]):not(:where(.sheet, .sheet *)) {
+    --button-text-color: var(--speaker-surface-muted);
+    opacity: 0.42;
+    text-shadow: none;
 }

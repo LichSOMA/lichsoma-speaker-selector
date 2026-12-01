@@ -333,6 +333,21 @@
         },
         "Saved": "OPチャットカードのフォント設定を保存しました。"
       }
+    },
+    "LichsomaOrdem": {
+      "Font": {
+        "Header": {
+          "Name": "LichSOMA Ordem — カード見出しフォント",
+          "Edit": "Ordem 見出しフォント設定",
+          "Hint": "lichsoma-ordem のカード名と判定見出し用の個人設定です。.lichsoma-webfont-settings に font-family を指定してください。本文・シート・話者とは独立し、HTMLログにも適用されます。"
+        },
+        "Body": {
+          "Name": "LichSOMA Ordem — カード本文フォント",
+          "Edit": "Ordem 本文フォント設定",
+          "Hint": "説明・タグ・ボタン・結果本文用の個人設定です。見出しとは独立し、HTMLログにも適用されます。ダイス式と合計には既存のチャットダイス用フォント設定を使用します。"
+        },
+        "Saved": "LichSOMA Ordem のカードフォント設定を保存しました。"
+      }
     }
   }
 }

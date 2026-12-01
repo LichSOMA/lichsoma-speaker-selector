@@ -4,11 +4,11 @@
 
 ## 배포 버전·설치 안내
 
-- **현재 버전**: 4.1.0
+- **현재 버전**: 4.1.1
 - **Foundry VTT**: 13 / 14 (manifest의 verified: 14)
 - **최신 릴리즈**: [LichSOMA's Speaker Selector Releases](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest)
 - **설치용 manifest**: [module.json](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest/download/module.json)
-- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.1.0/lichsoma-speaker-selector.zip)
+- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.1.1/lichsoma-speaker-selector.zip)
 
 릴리즈 첨부 파일의 `lichsoma-speaker-selector.zip`을 사용하세요. GitHub의 자동 생성 `Source code` 압축 파일과는 구성이 다릅니다. ZIP에는 실행 파일·자원, README와 라이선스를 포함하며, 테스트·개발용 문서와 이전 압축 파일은 포함하지 않습니다. 개발·API 문서는 GitHub 저장소에서 확인할 수 있습니다.
 
@@ -22,7 +22,7 @@ Foundry VTT의 채팅 시스템을 확장하는 모듈입니다. 토큰 선택�
 
 - **Foundry VTT**: v13 / v14 (manifest 기준, 검증 기준은 v14)
 - **언어 지원**: 한국어 / 영어 / 일본어
-- 별도 필수 모듈은 없습니다. 전용 호환 처리는 D&D 5e·DX3rd·LANCER·PF1·PF2e·Ordem Paranormal·CAIN Alter에 제공합니다. 세부 범위는 [시스템별 호환성 안내](https://github.com/LichSOMA/lichsoma-speaker-selector/blob/main/docs/compatibility/README.md)를 참고하세요.
+- 별도 필수 모듈은 없습니다. 전용 호환 처리는 D&D 5e·DX3rd·LANCER·PF1·PF2e·Ordem Paranormal·LichSOMA Ordem·CAIN Alter에 제공합니다. 세부 범위는 [시스템별 호환성 안내](https://github.com/LichSOMA/lichsoma-speaker-selector/blob/main/docs/compatibility/README.md)를 참고하세요.
 
 ## 설치
 
@@ -73,6 +73,12 @@ GM은 버튼 또는 기본 단축키 `Shift+Space`로 나레이터를 전환하�
 
 DX3rd 월드에서는 라이트 카드 보정과 터미널 카드 보정을 각각 켜고 끌 수 있습니다. 기본값은 켜짐이며 해당 테마의 카드·표·버튼·펼친 주사위 결과와 HTML 로그에 반영합니다. 라이트 보정은 성공·실패·경고 색상을 구분하고, 터미널 보정은 테마의 단색 계열로 통일합니다. 터미널에서도 결과 문구·증감 부호와 주사위 장식은 유지하며 처리된 버튼은 하이라이트로 구분합니다.
 
+### LichSOMA Ordem 지원 (4.2.0)
+
+`lichsoma-ordem` 시스템은 원판 OP와 별도의 어댑터로 지원합니다. 카드의 기존 아이콘/이름/본문/버튼 구조를 유지하면서 네 가지 채팅 테마를 적용합니다. 카드 제목·본문의 개인 폰트 메뉴를 각각 제공하며, 주사위 수식과 합계에는 기존 **채팅 주사위 웹폰트 CSS** 설정을 연결합니다. 비운 항목은 해당 역할의 기본 폰트로 돌아갑니다.
+
+동일한 테마·폰트와 시스템의 공개 카드 스타일을 HTML 로그에도 포함합니다. 시트와 전용 다이얼로그는 시스템의 설정을 사용합니다. 원판 OP/Interface 폰트 설정을 자동으로 이식하지 않습니다. [LichSOMA Ordem 호환성 안내](docs/compatibility/lichsoma-ordem.md)를 참고하세요.
+
 ### Ordem Paranormal 카드 지원 (4.1.0)
 
 OP 시스템 8.0.2의 아이템·의식 카드, 능력/기능·공격·피해 판정, 명중·반응·피해 적용 표시를 네 가지 채팅 테마로 꾸밉니다. 판정 제목에는 별도 헤더 영역을 적용하고 원본 버튼·숨김·권한·판정 계산을 유지합니다.
@@ -105,6 +111,14 @@ MIT License. 자세한 조건은 [`LICENSE.md`](LICENSE.md)를 참조하세요.
 
 ## 업데이트 내역
 
+### 4.1.1
+
+- 테마 적용 시 버튼 UI를 개선했습니다.
+
+### 4.2.0
+
+- LichSOMA Ordem 전용 카드·주사위 폰트·네 테마·HTML 로그 연동을 추가하고 전용 창의 테마 범위를 분리했습니다.
+
 ### 4.1.0
 
 - Ordem Paranormal 카드·판정 제목과 독립 헤더/본문 폰트를 네 가지 채팅 테마 및 HTML 로그에서 지원합니다.
@@ -115,7 +129,7 @@ MIT License. 자세한 조건은 [`LICENSE.md`](LICENSE.md)를 참조하세요.
 
 - 클라이언트별 심플 다크·라이트, 터미널 그린·레드 테마를 추가했습니다. 스테이지·작업표시줄·캘린더는 셀렉터 테마를 상속하고 Retro PC-Com은 독립적으로 선택합니다.
 - 채팅 입력·수정 모드·배경·좌우 간격·스크롤 페이드를 정리하고 HTML 로그에도 테마를 반영합니다. 시트와 다른 모듈 전용 UI는 적용 범위를 구분합니다.
-- D&D 5e·DX3rd·LANCER 연동을 정리하고 PF1·PF2e·Ordem Paranormal·CAIN Alter 어댑터를 추가했습니다. DX3rd 카드·펼친 주사위에는 선택형 라이트·터미널 보정을 제공합니다.
+- D&D 5e·DX3rd·LANCER 연동을 정리하고 PF1·PF2e·Ordem Paranormal·LichSOMA Ordem·CAIN Alter 어댑터를 추가했습니다. DX3rd 카드·펼친 주사위에는 선택형 라이트·터미널 보정을 제공합니다.
 - 공개 API에 기능 지원 조회·테마 조회·텍스트 서식 처리를 추가하고 기존 호출을 유지했습니다.
 - 이미지 한 장당 5MiB 내장과 대용량 HTML 조립·복원을 지원하고, 이미지 누락 안내와 삭제 전 백업 검사를 보완했습니다.
 - 나레이터 권한·메시지 공개 범위, 스테이지 연동과 메시지·HTML 로그 출력의 안정성을 개선했습니다.

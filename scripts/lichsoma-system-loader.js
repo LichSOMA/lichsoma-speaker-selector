@@ -1,6 +1,10 @@
 const MODULE_ID = 'lichsoma-speaker-selector';
 
 const SYSTEM_ADAPTERS = {
+    'lichsoma-ordem': {
+        module: './systems/lichsoma-ordem/adapter.js',
+        style: 'styles/systems/lichsoma-ordem/chat.css'
+    },
     ordemparanormal: {
         module: './systems/ordemparanormal/adapter.js',
         style: 'styles/systems/ordemparanormal/chat.css'

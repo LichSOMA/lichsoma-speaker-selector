@@ -333,6 +333,21 @@
         },
         "Saved": "OP 채팅 카드 폰트 설정을 저장했습니다."
       }
+    },
+    "LichsomaOrdem": {
+      "Font": {
+        "Header": {
+          "Name": "LichSOMA Ordem — 카드 제목 폰트",
+          "Edit": "카드 제목 폰트 설정",
+          "Hint": "lichsoma-ordem 카드의 이름과 판정 제목에 적용하는 개인 설정입니다. .lichsoma-webfont-settings에 font-family를 지정하세요. 본문·시트·발화자 폰트와 독립적이며 HTML 로그에도 적용됩니다."
+        },
+        "Body": {
+          "Name": "LichSOMA Ordem — 카드 본문 폰트",
+          "Edit": "카드 본문 폰트 설정",
+          "Hint": "lichsoma-ordem 카드의 설명·태그·버튼·결과 본문에 적용하는 개인 설정입니다. 제목과 독립적이며 HTML 로그에도 적용됩니다. 주사위 수식·합계는 기존 채팅 주사위 웹폰트 설정을 사용합니다."
+        },
+        "Saved": "LichSOMA Ordem 카드 폰트 설정을 저장했습니다."
+      }
     }
   }
 }

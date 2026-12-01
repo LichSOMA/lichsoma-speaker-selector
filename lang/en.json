@@ -333,6 +333,21 @@
         },
         "Saved": "OP chat card fonts saved."
       }
+    },
+    "LichsomaOrdem": {
+      "Font": {
+        "Header": {
+          "Name": "LichSOMA Ordem — Card heading font",
+          "Edit": "Configure Ordem heading font",
+          "Hint": "Personal font for lichsoma-ordem card names and check titles. Set font-family in .lichsoma-webfont-settings. Independent of body, sheet and speaker fonts; included in HTML logs."
+        },
+        "Body": {
+          "Name": "LichSOMA Ordem — Card body font",
+          "Edit": "Configure Ordem body font",
+          "Hint": "Personal font for lichsoma-ordem descriptions, tags, buttons and result text. Independent of headings; included in HTML logs. Dice formulas and totals use the existing chat dice webfont setting."
+        },
+        "Saved": "LichSOMA Ordem card font settings saved."
+      }
     }
   }
 }

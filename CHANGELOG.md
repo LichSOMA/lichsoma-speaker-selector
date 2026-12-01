@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.1.1
+
+- Improved button UI when a theme is applied.
+
+## 4.2.0
+
+- Add an independent `lichsoma-ordem` adapter using the system's public presentation contract, separate from original OP support.
+- Apply all four chat palettes through public card variables, retaining native card geometry, icon/name headers, buttons and visibility.
+- Add independent client card heading/body fonts and connect native dice to the existing shared dice webfont setting, including immediate updates.
+- Include allowlisted system payload CSS and the same font/palette rules in standalone HTML logs without copying raw flags or secret snapshots.
+- Exclude LichSOMA Ordem system dialogs from the generic window skin and terminal overlay so sheet/dialog themes stay independent.
+- Add unit, isolated browser and explicit disposable-world integration checks; no game rule or system runtime changes.
+
 ## 4.1.0
 
 - Match sidebar directory separators to all four theme palettes with a subtle 1px solid line, including detached directories.
