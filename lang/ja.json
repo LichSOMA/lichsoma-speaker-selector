@@ -157,6 +157,11 @@
         "Hint": "Speaker Selectorに表示するアクター一覧（内部設定）"
       }
     },
+    "DeleteConfirmation": {
+      "Question": "このメッセージを削除しますか？",
+      "SkipOneMinute": "1分間、削除の確認を省略する",
+      "Failed": "メッセージを削除できませんでした。"
+    },
     "DeleteButton": {
       "AriaLabel": "メッセージを削除",
       "Title": "メッセージを削除"

@@ -157,6 +157,11 @@
         "Hint": "스피커 셀렉터에 표시될 액터 목록 (내부 설정)"
       }
     },
+    "DeleteConfirmation": {
+      "Question": "이 메시지를 삭제합니까?",
+      "SkipOneMinute": "1분 동안 삭제 확인 생략",
+      "Failed": "메시지를 삭제하지 못했습니다."
+    },
     "DeleteButton": {
       "AriaLabel": "메시지 삭제",
       "Title": "메시지 삭제"

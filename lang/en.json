@@ -157,6 +157,11 @@
         "Hint": "Actor list displayed in Speaker Selector (internal setting)"
       }
     },
+    "DeleteConfirmation": {
+      "Question": "Delete this message?",
+      "SkipOneMinute": "Skip deletion confirmation for 1 minute",
+      "Failed": "Could not delete the message."
+    },
     "DeleteButton": {
       "AriaLabel": "Delete Message",
       "Title": "Delete Message"

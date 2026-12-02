@@ -1,10 +1,15 @@
 # Changelog
 
+## 4.2.0
+
+- Add individual message deletion confirmation with Yes/No and an optional client-only 60-second confirmation bypass.
+- Keep permissions and duplicate-click protection; cancellation, failed deletion and refresh do not enable or retain the bypass.
+
 ## 4.1.1
 
 - Improved button UI when a theme is applied.
 
-## 4.2.0
+## Existing system integration notes
 
 - Add an independent `lichsoma-ordem` adapter using the system's public presentation contract, separate from original OP support.
 - Apply all four chat palettes through public card variables, retaining native card geometry, icon/name headers, buttons and visibility.

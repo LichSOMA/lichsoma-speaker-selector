@@ -17,6 +17,7 @@ import { ChatRubyHandler } from './lichsoma-chat-handler.js';
 import { LichsomaChatDom } from './lichsoma-chat-dom.js';
 import { classifyLichsomaChatPayload } from './lichsoma-chat-payload-classifier.js';
 import { ChatRenderLimiter } from './lichsoma-chat-render-limiter.js';
+import { chatMessageDeletion } from './lichsoma-chat-delete.js';
 import {
     escapeCssString,
     extractFirstFontFamily,
@@ -1184,13 +1185,7 @@ export class SpeakerSelector {
             e.preventDefault();
             e.stopPropagation();
 
-            // 추가 권한 체크 (이중 확인)
-            if (!this._canDeleteMessage(message)) {
-                ui.notifications.warn(game.i18n.localize('SPEAKERSELECTOR.Notifications.DeleteOwnOnly'));
-                return;
-            }
-
-            message.delete();
+            void chatMessageDeletion.request(message.id, current => this._canDeleteMessage(current));
         });
 
         if (ChatSystemBridge.presentation.placeDeleteButton(message, messageElement, $deleteBtn[0], { host: this })) {

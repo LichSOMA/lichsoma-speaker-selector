@@ -4,11 +4,11 @@
 
 ## 배포 버전·설치 안내
 
-- **현재 버전**: 4.1.1
+- **현재 버전**: 4.2.0
 - **Foundry VTT**: 13 / 14 (manifest의 verified: 14)
 - **최신 릴리즈**: [LichSOMA's Speaker Selector Releases](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest)
 - **설치용 manifest**: [module.json](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest/download/module.json)
-- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.1.1/lichsoma-speaker-selector.zip)
+- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.2.0/lichsoma-speaker-selector.zip)
 
 릴리즈 첨부 파일의 `lichsoma-speaker-selector.zip`을 사용하세요. GitHub의 자동 생성 `Source code` 압축 파일과는 구성이 다릅니다. ZIP에는 실행 파일·자원, README와 라이선스를 포함하며, 테스트·개발용 문서와 이전 압축 파일은 포함하지 않습니다. 개발·API 문서는 GitHub 저장소에서 확인할 수 있습니다.
 
@@ -49,6 +49,7 @@ https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest/download/m
 - 사이드바의 왼쪽 가장자리와 입력 영역의 위쪽 가장자리를 드래그해 크기를 조정합니다. FVTT 14의 Chat Notifications 입력 높이는 별도로 유지합니다.
 - 지원되는 채팅 편집기에는 이미지 삽입 버튼을 제공합니다.
 - 자신의 메시지를 수정·삭제할 수 있으며 GM은 다른 사용자의 메시지도 관리합니다. 삭제 호버는 본문만 강조하고 헤더 색상은 유지합니다.
+- 개별 메시지의 휴지통 버튼을 누르면 Yes/No 확인창이 열립니다. ‘1분 동안 삭제 확인 생략’을 체크하고 Yes로 삭제하면 현재 클라이언트에서만 60초 동안 확인을 생략합니다. 추가 삭제로 시간이 연장되지 않으며, 다른 사용자·탭에는 적용되지 않습니다. 새로고침·재접속 시 초기화됩니다.
 
 ### 나레이터
 
@@ -73,7 +74,7 @@ GM은 버튼 또는 기본 단축키 `Shift+Space`로 나레이터를 전환하�
 
 DX3rd 월드에서는 라이트 카드 보정과 터미널 카드 보정을 각각 켜고 끌 수 있습니다. 기본값은 켜짐이며 해당 테마의 카드·표·버튼·펼친 주사위 결과와 HTML 로그에 반영합니다. 라이트 보정은 성공·실패·경고 색상을 구분하고, 터미널 보정은 테마의 단색 계열로 통일합니다. 터미널에서도 결과 문구·증감 부호와 주사위 장식은 유지하며 처리된 버튼은 하이라이트로 구분합니다.
 
-### LichSOMA Ordem 지원 (4.2.0)
+### LichSOMA Ordem 지원
 
 `lichsoma-ordem` 시스템은 원판 OP와 별도의 어댑터로 지원합니다. 카드의 기존 아이콘/이름/본문/버튼 구조를 유지하면서 네 가지 채팅 테마를 적용합니다. 카드 제목·본문의 개인 폰트 메뉴를 각각 제공하며, 주사위 수식과 합계에는 기존 **채팅 주사위 웹폰트 CSS** 설정을 연결합니다. 비운 항목은 해당 역할의 기본 폰트로 돌아갑니다.
 
@@ -111,11 +112,15 @@ MIT License. 자세한 조건은 [`LICENSE.md`](LICENSE.md)를 참조하세요.
 
 ## 업데이트 내역
 
+### 4.2.0
+
+- 개별 메시지 삭제 확인창과 클라이언트별 1분 확인 생략 옵션을 추가했습니다.
+
 ### 4.1.1
 
 - 테마 적용 시 버튼 UI를 개선했습니다.
 
-### 4.2.0
+### 기존 시스템 연동 기록
 
 - LichSOMA Ordem 전용 카드·주사위 폰트·네 테마·HTML 로그 연동을 추가하고 전용 창의 테마 범위를 분리했습니다.
 
