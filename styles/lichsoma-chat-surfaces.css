@@ -20,7 +20,7 @@ body.lichsoma-speaker-theme-simple-light {
     --speaker-surface-muted: var(--speaker-light-muted);
     --speaker-surface-border: var(--speaker-light-border);
     --speaker-surface-hover: var(--speaker-light-hover);
-    --speaker-surface-accent: #526d8c;
+    --speaker-surface-accent: #344f6f;
     --speaker-surface-scheme: light;
 }
 body.lichsoma-speaker-theme-retro-terminal {
@@ -87,6 +87,29 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
     & > .window-content {
         /* Core V14 content is already transparent; preserve module content art. */
         color: var(--speaker-surface-text);
+    }
+
+    /* Core light/dark skins declare button tokens on each control. Recoloring
+     * only the window leaves black light-skin text on a dark terminal surface.
+     * Use local tokens, retaining custom button classes, geometry and icons. */
+    & :is(button, a.button):not(.bright):not(:where(.sheet, .sheet *)) {
+        --button-background-color: var(--speaker-surface-control);
+        --button-text-color: var(--speaker-surface-text);
+        --button-border-color: var(--speaker-surface-border);
+        --button-hover-background-color: var(--speaker-surface-hover);
+        --button-hover-text-color: var(--speaker-surface-accent);
+        --button-hover-border-color: var(--speaker-surface-accent);
+        --button-focus-outline-color: var(--speaker-surface-accent);
+    }
+    & :is(button, a.button):is(.plain, .inline-control, .header-control):not(.ui-control):not(:where(.sheet, .sheet *)) {
+        --button-background-color: transparent;
+        --button-border-color: transparent;
+        --button-hover-background-color: transparent;
+        --button-hover-border-color: transparent;
+    }
+    & :is(button, a.button):is(:disabled, [aria-disabled="true"]):not(:where(.sheet, .sheet *)) {
+        --button-text-color: var(--speaker-surface-muted);
+        --button-hover-text-color: var(--speaker-surface-muted);
     }
 }
 

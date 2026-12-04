@@ -4,11 +4,11 @@
 
 ## 배포 버전·설치 안내
 
-- **현재 버전**: 4.2.0
+- **현재 버전**: 4.2.1
 - **Foundry VTT**: 13 / 14 (manifest의 verified: 14)
 - **최신 릴리즈**: [LichSOMA's Speaker Selector Releases](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest)
 - **설치용 manifest**: [module.json](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest/download/module.json)
-- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.2.0/lichsoma-speaker-selector.zip)
+- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.2.1/lichsoma-speaker-selector.zip)
 
 릴리즈 첨부 파일의 `lichsoma-speaker-selector.zip`을 사용하세요. GitHub의 자동 생성 `Source code` 압축 파일과는 구성이 다릅니다. ZIP에는 실행 파일·자원, README와 라이선스를 포함하며, 테스트·개발용 문서와 이전 압축 파일은 포함하지 않습니다. 개발·API 문서는 GitHub 저장소에서 확인할 수 있습니다.
 
@@ -111,6 +111,10 @@ MIT License. 자세한 조건은 [`LICENSE.md`](LICENSE.md)를 참조하세요.
 제작: LichSoma
 
 ## 업데이트 내역
+
+### 4.2.1
+
+- 테마 적용 시 확인창 버튼의 기본·호버·포커스 글자색과 배경 대비를 개선했습니다.
 
 ### 4.2.0
 

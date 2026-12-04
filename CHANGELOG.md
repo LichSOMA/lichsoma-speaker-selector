@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.1
+
+- Fix native dialog button text, hover and focus colors when core and client themes differ; preserve transparent utility icons and playback states.
+
 ## 4.2.0
 
 - Add individual message deletion confirmation with Yes/No and an optional client-only 60-second confirmation bypass.
