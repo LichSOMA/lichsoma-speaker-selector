@@ -1,0 +1,18 @@
+[
+  {
+    "source": "templates/live.css.in",
+    "output": "styles/lichsoma-chat-styles.css"
+  },
+  {
+    "source": "templates/export.css.in",
+    "output": "styles/lichsoma-chat-log-export.css"
+  },
+  {
+    "source": "templates/dnd5e-live.css.in",
+    "output": "styles/systems/dnd5e/chat.css"
+  },
+  {
+    "source": "templates/dnd5e-export.css.in",
+    "output": "styles/systems/dnd5e/export.css"
+  }
+]

@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.2.2
+
+- Share portrait, ruby and merged-message style sources between live chat and standalone HTML logs.
+- Load system-specific styles only when needed, preserving order and preventing duplicate loads.
+- Name transition properties explicitly to avoid unintended layout/font animations.
+- Separate settings/fonts, Actor grid and narrator presentation while preserving existing settings, stored data and public API entry points.
+
 ## 4.2.1
 
 - Fix native dialog button text, hover and focus colors when core and client themes differ; preserve transparent utility icons and playback states.

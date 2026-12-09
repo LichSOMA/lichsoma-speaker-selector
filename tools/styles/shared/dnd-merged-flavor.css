@@ -1,0 +1,4 @@
+body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
+.message-header:has(.flavor-text) {
+    display: block !important;
+}

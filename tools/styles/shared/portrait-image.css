@@ -1,0 +1,12 @@
+display: block;
+    flex: 0 0 auto;
+    height: 100%;
+    width: auto;
+    max-height: none;
+    max-width: none;
+    border-radius: 0px;
+    object-fit: fill;
+    object-position: center;
+    box-shadow: none;
+    transform: scale(var(--portrait-scale-x, 1), var(--portrait-scale-y, 1));
+    transform-origin: center center;

@@ -1,68 +1,31 @@
+import * as speakerSettings from './lichsoma-speaker-settings.js';
+import {createSpeakerFonts} from './lichsoma-speaker-fonts.js';
+import {createActorGridController} from './lichsoma-speaker-grid.js';
+import {createNarratorController} from './lichsoma-narrator-controller.js';
 /**
  * LichSOMA Speaker Selector
  * 토큰에 구애 받지 않고 스피커를 선택할 수 있는 모듈
  */
 
-import { ChatUI } from './lichsoma-chat-ui.js';
-import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
-import { getRegisteredChatRenderProcessors, initializeChatRenderPipeline, registerChatRenderProcessor } from './lichsoma-chat-render-pipeline.js';
-import { getRegisteredSocketTypes } from './lichsoma-socket-router.js';
-import { getPublicNarratorText, isNarratorStateUpdate } from './lichsoma-narrator-policy.js';
-import { getChatTheme, registerChatThemeSetting } from './lichsoma-chat-theme.js';
-import { installModuleApi } from './lichsoma-module-api.js';
-import { ChatSystemBridge, registerChatSystemModule, unregisterChatSystemModule } from './lichsoma-chat-system-registry.js';
-import { ActorEmotions } from './lichsoma-actor-emotions.js';
-import { ChatMerge } from './lichsoma-chat-merge.js';
-import { ChatRubyHandler } from './lichsoma-chat-handler.js';
-import { LichsomaChatDom } from './lichsoma-chat-dom.js';
-import { classifyLichsomaChatPayload } from './lichsoma-chat-payload-classifier.js';
-import { ChatRenderLimiter } from './lichsoma-chat-render-limiter.js';
-import { chatMessageDeletion } from './lichsoma-chat-delete.js';
-import {
-    escapeCssString,
-    extractFirstFontFamily,
-    extractWebfontPresentation,
-    getMessageAuthorColor,
-    normalizeFontFamilyName,
-    quoteFontFamily
-} from './lichsoma-shared-utils.js';
-import { createCssSettingEditorClass } from './lichsoma-css-setting-editor.js';
-import { activeSystemSuppressesGenericPortraitSetting } from './lichsoma-system-loader.js';
-import {
-    buildActorFolderTree,
-    getAccessibleActors,
-    renderActorFolderTree
-} from './lichsoma-actor-tree.js';
+import {ChatUI} from './lichsoma-chat-ui.js';
+
+import {getRegisteredChatRenderProcessors, initializeChatRenderPipeline, registerChatRenderProcessor} from './lichsoma-chat-render-pipeline.js';
+import {getRegisteredSocketTypes} from './lichsoma-socket-router.js';
+import {getChatTheme} from './lichsoma-chat-theme.js';
+import {installModuleApi} from './lichsoma-module-api.js';
+import {ChatSystemBridge, registerChatSystemModule, unregisterChatSystemModule} from './lichsoma-chat-system-registry.js';
+import {ActorEmotions} from './lichsoma-actor-emotions.js';
+import {ChatMerge} from './lichsoma-chat-merge.js';
+import {ChatRubyHandler} from './lichsoma-chat-handler.js';
+import {LichsomaChatDom} from './lichsoma-chat-dom.js';
+import {classifyLichsomaChatPayload} from './lichsoma-chat-payload-classifier.js';
+import {ChatRenderLimiter} from './lichsoma-chat-render-limiter.js';
+import {chatMessageDeletion} from './lichsoma-chat-delete.js';
+import {getMessageAuthorColor} from './lichsoma-shared-utils.js';
+import {activeSystemSuppressesGenericPortraitSetting} from './lichsoma-system-loader.js';
 
 export class SpeakerSelector {
-    static SETTINGS = {
-        SHOW_PORTRAIT: 'showPortrait',
-        PORTRAIT_SIZE: 'portraitSize',
-        ALWAYS_USE_CHARACTER: 'alwaysUseCharacter',
-        ALWAYS_USE_ACTOR: 'alwaysUseActor',
-        PREVENT_OTHER_USER_CHARACTER: 'preventOtherUserCharacter',
-        APPLY_USER_COLOR: 'applyUserColor',
-        ENABLE_CHAT_MERGE: 'enableChatMerge',
-        CHAT_RENDER_LIMIT: 'chatRenderLimit',
-        ACTOR_GRID_ACTORS: 'actorGridActors',
-        CHAT_HEADER_WEBFONT_CSS: 'chatHeaderWebfontCSS',
-        CHAT_HEADER_FONT_SIZE: 'chatHeaderFontSize',
-        CHAT_MESSAGE_WEBFONT_CSS: 'chatMessageWebfontCSS',
-        CHAT_DICE_WEBFONT_CSS: 'chatDiceWebfontCSS',
-        CHAT_MESSAGE_FONT_SIZE: 'chatMessageFontSize',
-        NARRATOR_WEBFONT_CSS: 'narratorWebfontCSS',
-        NARRATOR_FONT_SIZE: 'narratorFontSize',
-        NARRATOR_TYPING_SOUND: 'narratorTypingSound',
-        NARRATOR_TYPING_SPEED: 'narratorTypingSpeed',
-        NARRATOR_CHAT_CARD: 'narratorChatCard',
-        CHAT_LOG_EXPORT_BASE_PATH: 'chatLogExportBasePath',
-        CHAT_LOG_EXPORT_USE_BASE64: 'chatLogExportUseBase64',
-        CHAT_LOG_EXPORT_CUSTOM_CSS: 'chatLogExportCustomCSS',
-        CHAT_LOG_EXPORT_SHOW_DICE_TOOLTIP: 'chatLogExportShowDiceTooltip',
-        CHAT_LOG_EXPORT_HIDE_TIMESTAMPS: 'chatLogExportHideTimestamps',
-        CHAT_LOG_EXPORT_HIDE_CORE_BUTTON: 'chatLogExportHideCoreButton',
-        CHAT_LOG_SAVE_HTML_ON_DELETE: 'chatLogSaveHtmlOnDelete',
-    };
+    static SETTINGS = speakerSettings.SPEAKER_SETTINGS;
     
     static _chatInputPendingText = '';
     static _chatInputPendingUntil = 0;
@@ -240,37 +203,19 @@ export class SpeakerSelector {
         return messageElement;
     }
 
-    static _normalizeFontFamilyName(name) {
-        return normalizeFontFamilyName(name);
-    }
+    static _normalizeFontFamilyName(...args) { return speakerFonts._normalizeFontFamilyName(...args); }
 
-    static _extractFirstFontFamily(cssText) {
-        return extractFirstFontFamily(cssText);
-    }
+    static _extractFirstFontFamily(...args) { return speakerFonts._extractFirstFontFamily(...args); }
 
-    static _getWebfontCSS(settingKey) {
-        try {
-            return String(game.settings.get('lichsoma-speaker-selector', settingKey) ?? '');
-        } catch (_error) {
-            return '';
-        }
-    }
+    static _getWebfontCSS(...args) { return speakerFonts._getWebfontCSS(...args); }
 
-    static _getWebfontFamily(settingKey) {
-        return this._extractFirstFontFamily(this._getWebfontCSS(settingKey));
-    }
+    static _getWebfontFamily(...args) { return speakerFonts._getWebfontFamily(...args); }
 
-    static _getWebfontPresentation(settingKey) {
-        return extractWebfontPresentation(this._getWebfontCSS(settingKey));
-    }
+    static _getWebfontPresentation(...args) { return speakerFonts._getWebfontPresentation(...args); }
 
-    static _escapeCssString(value) {
-        return escapeCssString(value);
-    }
+    static _escapeCssString(...args) { return speakerFonts._escapeCssString(...args); }
 
-    static _quoteFontFamily(font) {
-        return quoteFontFamily(font);
-    }
+    static _quoteFontFamily(...args) { return speakerFonts._quoteFontFamily(...args); }
 
     static initialize() {
         initializeChatRenderPipeline();
@@ -440,487 +385,11 @@ export class SpeakerSelector {
         });
     }
     
-    static _getDefaultDataPath() {
-        try {
-            // FoundryVTT 모듈 경로에서 Data 폴더 경로 추론
-            // 모듈의 실제 파일 경로를 가져오기 위해 스크립트 URL 확인
-            const scripts = document.querySelectorAll('script[src*="lichsoma-speaker-selector"]');
-            if (scripts.length > 0) {
-                const scriptUrl = scripts[0].src;
-                const url = new URL(scriptUrl);
-                
-                // file:// 프로토콜인 경우 (로컬 파일 직접 실행)
-                if (url.protocol === 'file:') {
-                    // 경로에서 /modules/ 부분을 찾아서 Data 폴더까지 경로 추출
-                    // 예: file:///G:/FoundryVTT/Data/modules/lichsoma-speaker-selector/scripts/...
-                    let pathname = url.pathname;
-                    
-                    // Windows 경로 처리: hostname이 드라이브 문자인 경우
-                    if (url.hostname && url.hostname.length === 1) {
-                        // file:///G:/path 형식
-                        pathname = `${url.hostname}:${pathname}`;
-                    }
-                    
-                    const pathParts = pathname.split(/[/\\]/).filter(p => p);
-                    const modulesIndex = pathParts.indexOf('modules');
-                    
-                    if (modulesIndex > 0) {
-                        // modules 앞까지가 Data 폴더 경로
-                        const dataPathParts = pathParts.slice(0, modulesIndex);
-                        const dataPath = dataPathParts.join('/');
-                        
-                        // Windows 경로인 경우 드라이브 문자 확인
-                        if (dataPathParts[0] && dataPathParts[0].match(/^[A-Za-z]:$/)) {
-                            // 이미 드라이브 문자 포함: G:/FoundryVTT/Data
-                            return `file:///${dataPath}`.replace(/\\/g, '/');
-                        } else {
-                            // 일반 Unix/Mac 경로 또는 Windows 경로 (드라이브가 hostname에 있는 경우)
-                            return `file:///${dataPath}`.replace(/\\/g, '/');
-                        }
-                    }
-                }
-            }
-            
-            // HTTP 서버 환경에서는 실제 파일 경로를 직접 얻을 수 없음
-            // 빈 문자열 반환하여 사용자가 설정에서 직접 입력하도록 함
-            return '';
-        } catch (e) {
-            // 오류 시 빈 문자열 반환
-            return '';
-        }
-    }
+    static _getDefaultDataPath(...args) { return speakerSettings._getDefaultDataPath(this, ...args); }
 
-    static registerKeybindings() {
-        game.keybindings.register('lichsoma-speaker-selector', 'toggleNarratorMode', {
-            name: game.i18n.localize('SPEAKERSELECTOR.Narrator.Keybinding.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Narrator.Keybinding.Hint'),
-            editable: [
-                {
-                    key: 'Space',
-                    modifiers: ['SHIFT']
-                }
-            ],
-            onDown: context => {
-                if (!game.user?.isGM) return false;
-                const event = context?.event;
-                if (event?.isComposing || context?.repeat) return false;
+    static registerKeybindings(...args) { return speakerSettings.registerKeybindings(this, ...args); }
 
-                // 편집 요소는 Foundry의 일반 Keybinding 처리에서 제외한다.
-                // 실제 채팅 입력창은 아래 capture fallback이 현재 사용자 바인딩으로 처리한다.
-                if (event?.target instanceof Element) {
-                    const editable = event.target.closest([
-                        'input',
-                        'textarea',
-                        'select',
-                        '[contenteditable="true"]',
-                        '[contenteditable=""]',
-                        'prose-mirror',
-                        '.cm-editor',
-                        '.CodeMirror'
-                    ].join(','));
-                    if (editable) return false;
-                }
-
-                void this._toggleNarratorMode();
-                return true;
-            },
-            restricted: true,
-            precedence: CONST.KEYBINDING_PRECEDENCE.NORMAL
-        });
-    }
-
-    static registerSettings() {
-        registerChatThemeSetting();
-        // 채팅 로그 Export 커스텀 CSS 설정 (메뉴 버튼)
-        game.settings.registerMenu('lichsoma-speaker-selector', 'chatLogExportCustomCSSMenu', {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Name'),
-            label: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.EditButton'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Hint'),
-            icon: 'fas fa-code',
-            type: ChatLogExportCSSEditor,
-            restricted: true
-        });
-
-        // 채팅 로그 Export 커스텀 CSS 설정
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_LOG_EXPORT_CUSTOM_CSS, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Hint'),
-            scope: 'world',
-            config: false, // 설정 화면에서 숨기고 버튼으로 열기
-            type: String,
-            default: '',
-            onChange: () => {
-                // CSS 변경 시 특별한 처리는 필요 없음 (내보낼 때만 사용)
-            }
-        });
-
-        const registerWebfontCSSSetting = ({
-            menuKey,
-            settingKey,
-            i18nKey,
-            icon,
-            editorType,
-            showMenu = true,
-            onChange = null
-        }) => {
-            if (showMenu) {
-                game.settings.registerMenu('lichsoma-speaker-selector', menuKey, {
-                    name: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Name`),
-                    label: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.EditButton`),
-                    hint: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Hint`),
-                    icon,
-                    type: editorType,
-                    restricted: true
-                });
-            }
-
-            game.settings.register('lichsoma-speaker-selector', settingKey, {
-                name: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Name`),
-                hint: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Hint`),
-                scope: 'world',
-                config: false,
-                restricted: true,
-                type: String,
-                default: '',
-                onChange: value => {
-                    this._applyChatFonts();
-                    onChange?.(value);
-                }
-            });
-        };
-
-        registerWebfontCSSSetting({
-            menuKey: 'chatHeaderWebfontCSSMenu',
-            settingKey: this.SETTINGS.CHAT_HEADER_WEBFONT_CSS,
-            i18nKey: 'ChatHeaderWebfontCSS',
-            icon: 'fas fa-heading',
-            editorType: ChatHeaderWebfontCSSEditor
-        });
-        registerWebfontCSSSetting({
-            menuKey: 'chatMessageWebfontCSSMenu',
-            settingKey: this.SETTINGS.CHAT_MESSAGE_WEBFONT_CSS,
-            i18nKey: 'ChatMessageWebfontCSS',
-            icon: 'fas fa-font',
-            editorType: ChatMessageWebfontCSSEditor
-        });
-        registerWebfontCSSSetting({
-            menuKey: 'chatDiceWebfontCSSMenu',
-            settingKey: this.SETTINGS.CHAT_DICE_WEBFONT_CSS,
-            i18nKey: 'ChatDiceWebfontCSS',
-            icon: 'fas fa-dice-d20',
-            editorType: ChatDiceWebfontCSSEditor
-        });
-        registerWebfontCSSSetting({
-            menuKey: 'narratorWebfontCSSMenu',
-            settingKey: this.SETTINGS.NARRATOR_WEBFONT_CSS,
-            i18nKey: 'NarratorWebfontCSS',
-            icon: 'fas fa-comment-dots',
-            editorType: NarratorWebfontCSSEditor,
-            onChange: () => this._applyNarratorFont()
-        });
-
-        // 채팅 로그 Export 경로 설정
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_LOG_EXPORT_BASE_PATH, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportBasePath.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportBasePath.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: String,
-            default: this._getDefaultDataPath()
-        });
-
-        // 채팅 로그 Export Base64 변환 설정
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_LOG_EXPORT_USE_BASE64, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportUseBase64.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportUseBase64.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: false,
-            onChange: () => {
-                // 설정 변경 시 특별한 처리는 필요 없음 (내보낼 때만 사용)
-            }
-        });
-
-        // 채팅 로그 Export 주사위 툴팁 표시 설정
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_LOG_EXPORT_SHOW_DICE_TOOLTIP, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportShowDiceTooltip.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportShowDiceTooltip.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: false,
-            onChange: () => {
-                // 설정 변경 시 특별한 처리는 필요 없음 (내보낼 때만 사용)
-            }
-        });
-
-        // HTML 채팅 로그의 개별 메시지 타임스탬프 숨김 설정
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_LOG_EXPORT_HIDE_TIMESTAMPS, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportHideTimestamps.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportHideTimestamps.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: true
-        });
-
-        // 기본 FVTT 채팅 로그 출력 버튼 숨김 설정
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_LOG_EXPORT_HIDE_CORE_BUTTON, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportHideCoreButton.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogExportHideCoreButton.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: false,
-            onChange: () => {
-                // 기존 FVTT 로그 출력 버튼의 표시 상태를 즉시 갱신한다.
-                document.dispatchEvent(new CustomEvent('lichsoma-speaker-selector:updateChatExportButtons'));
-            }
-        });
-
-        // 채팅 로그 삭제 전 HTML 백업 저장 설정
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_LOG_SAVE_HTML_ON_DELETE, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogSaveHtmlOnDelete.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatLogSaveHtmlOnDelete.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: true
-        });
-
-        const suppressGenericPortraitSetting = activeSystemSuppressesGenericPortraitSetting()
-            || ChatSystemBridge.presentation.suppressGenericPortraitSetting();
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.SHOW_PORTRAIT, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ShowPortrait.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ShowPortrait.Hint'),
-            scope: 'world',
-            config: !suppressGenericPortraitSetting,
-            restricted: true,
-            type: Boolean,
-            default: !suppressGenericPortraitSetting,
-            requiresReload: true
-        });
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.PORTRAIT_SIZE, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.PortraitSize.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.PortraitSize.Hint'),
-            scope: 'world',
-            config: !suppressGenericPortraitSetting,
-            restricted: true,
-            type: Number,
-            default: 36,
-            range: {
-                min: 20,
-                max: 100,
-                step: 4
-            }
-        });
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.ALWAYS_USE_CHARACTER, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.AlwaysUseCharacter.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.AlwaysUseCharacter.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: false,
-            requiresReload: true
-        });
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.ALWAYS_USE_ACTOR, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.AlwaysUseActor.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.AlwaysUseActor.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: false,
-            requiresReload: true
-        });
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.PREVENT_OTHER_USER_CHARACTER, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.PreventOtherUserCharacter.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.PreventOtherUserCharacter.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: false,
-            requiresReload: true
-        });
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.APPLY_USER_COLOR, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ApplyUserColor.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ApplyUserColor.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: true,
-            requiresReload: true
-        });
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.ENABLE_CHAT_MERGE, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.EnableChatMerge.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.EnableChatMerge.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: true,
-            requiresReload: true
-        });
-
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_RENDER_LIMIT, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatRenderLimit.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatRenderLimit.Hint'),
-            scope: 'client',
-            config: true,
-            restricted: false,
-            type: String,
-            choices: {
-                '0': game.i18n.localize('SPEAKERSELECTOR.Settings.ChatRenderLimit.Choices.Disabled'),
-                '100': game.i18n.localize('SPEAKERSELECTOR.Settings.ChatRenderLimit.Choices.Keep100'),
-                '200': game.i18n.localize('SPEAKERSELECTOR.Settings.ChatRenderLimit.Choices.Keep200')
-            },
-            default: '0',
-            onChange: () => {
-                ChatRenderLimiter.onSettingChanged?.();
-            }
-        });
-        // 3. 헤더 폰트 크기
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_HEADER_FONT_SIZE, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatHeaderFontSize.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatHeaderFontSize.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Number,
-            default: 20,
-            range: {
-                min: 20,
-                max: 30,
-                step: 1
-            },
-            onChange: () => {
-                setTimeout(() => {
-                    this._applyChatFonts();
-                }, 100);
-            }
-        });
-
-        // 9. 메시지 폰트 크기
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.CHAT_MESSAGE_FONT_SIZE, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatMessageFontSize.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatMessageFontSize.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Number,
-            default: 15,
-            range: {
-                min: 12,
-                max: 18,
-                step: 1
-            },
-            onChange: () => {
-                setTimeout(() => {
-                    this._applyChatFonts();
-                }, 100);
-            }
-        });
-
-        // 11. 나레이터 폰트 크기
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_FONT_SIZE, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorFontSize.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorFontSize.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Number,
-            default: 18,
-            range: {
-                min: 12,
-                max: 36,
-                step: 1
-            },
-            onChange: () => {
-                setTimeout(() => {
-                    this._applyNarratorFont();
-                }, 100);
-            }
-        });
-
-        // 13. 나레이터 타이핑 속도
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_TYPING_SPEED, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorTypingSpeed.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorTypingSpeed.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Number,
-            default: 100,
-            range: {
-                min: 10,
-                max: 200,
-                step: 10
-            },
-            onChange: () => {
-                // 설정 변경 시 특별한 처리 없음
-            }
-        });
-
-        // 14. 나레이터 채팅 카드
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_CHAT_CARD, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorChatCard.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorChatCard.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: Boolean,
-            default: false,
-            onChange: () => {
-                // 설정 변경 시 채팅 로그 새로고침
-                setTimeout(() => {
-                    if (ui.chat) {
-                        ui.chat.render();
-                    }
-                }, 100);
-            }
-        });
-
-        // 15. 나레이터 타이핑 사운드
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_TYPING_SOUND, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorTypingSound.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorTypingSound.Hint'),
-            scope: 'world',
-            config: true,
-            restricted: true,
-            type: String,
-            default: '',
-            filePicker: 'audio',
-            onChange: () => {
-                // 설정 변경 시 특별한 처리 없음
-            }
-        });
-        
-        game.settings.register('lichsoma-speaker-selector', this.SETTINGS.ACTOR_GRID_ACTORS, {
-            name: game.i18n.localize('SPEAKERSELECTOR.Settings.ActorGridActors.Name'),
-            hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ActorGridActors.Hint'),
-            scope: 'world',
-            config: false,
-            type: Array,
-            default: []
-        });
-    }
+    static registerSettings(...args) { return speakerSettings.registerSettings(this, ...args); }
 
     // 메시지 센더 이름 수정
     static _fixMessageSenderName(message, html) {
@@ -3388,538 +2857,81 @@ export class SpeakerSelector {
         });
     }
     
-    static _isNarratorShortcutAllowedTarget(target) {
-        if (!(target instanceof Element)) return true;
+    static _isNarratorShortcutAllowedTarget(...args) { return narratorController._isNarratorShortcutAllowedTarget(...args); }
 
-        const editable = target.closest([
-            'input',
-            'textarea',
-            'select',
-            '[contenteditable="true"]',
-            '[contenteditable=""]',
-            'prose-mirror',
-            '.cm-editor',
-            '.CodeMirror'
-        ].join(','));
+    static _eventMatchesNarratorKeybinding(...args) { return narratorController._eventMatchesNarratorKeybinding(...args); }
 
-        if (!editable) return true;
+    static _setupNarratorKeyboardShortcut(...args) { return narratorController._setupNarratorKeyboardShortcut(...args); }
 
-        // 일반 설정 창, 검색창, CodeMirror 등에서는 나레이터 단축키 입력을 가로채지 않는다.
-        // 다만 실제 Foundry 채팅 입력창에서는 단축키를 사용할 수 있게 허용한다.
-        const chatForm = target.closest('form.chat-form, .chat-form');
-        if (!chatForm) return false;
-
-        const chatInput = LichsomaChatDom.getChatInput(chatForm);
-        if (!chatInput) return false;
-
-        const proseMirrorRoot = LichsomaChatDom.getProseMirrorRoot(chatInput);
-        return target === chatInput
-            || chatInput.contains(target)
-            || target === proseMirrorRoot
-            || proseMirrorRoot?.contains(target) === true;
-    }
-
-    static _eventMatchesNarratorKeybinding(event) {
-        const bindings = game.keybindings.get('lichsoma-speaker-selector', 'toggleNarratorMode') || [];
-        if (!bindings.length) return false;
-
-        const pressedModifiers = new Set();
-        if (event.shiftKey) pressedModifiers.add('SHIFT');
-        if (event.altKey) pressedModifiers.add('ALT');
-        if (event.ctrlKey || event.metaKey) pressedModifiers.add('CONTROL');
-
-        return bindings.some(binding => {
-            if (!binding?.key || binding.key !== event.code) return false;
-            const requiredModifiers = new Set(
-                (binding.modifiers || []).map(modifier => String(modifier).toUpperCase())
-            );
-            if (requiredModifiers.size !== pressedModifiers.size) return false;
-            for (const modifier of requiredModifiers) {
-                if (!pressedModifiers.has(modifier)) return false;
-            }
-            return true;
-        });
-    }
-
-    static _setupNarratorKeyboardShortcut() {
-        if (this._narratorShortcutInitialized) return;
-        this._narratorShortcutInitialized = true;
-
-        this._narratorShortcutHandler = event => {
-            if (!game.user?.isGM) return;
-            if (event.defaultPrevented || event.repeat || event.isComposing) return;
-
-            // Foundry의 Keybindings는 일반 화면 입력을 담당한다. 포커스된 편집 요소에서는
-            // 기존 UX를 보존하되, 실제 채팅 입력창에 한해서 현재 Configure Controls 바인딩을 사용한다.
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            const editable = target.closest([
-                'input',
-                'textarea',
-                'select',
-                '[contenteditable="true"]',
-                '[contenteditable=""]',
-                'prose-mirror',
-                '.cm-editor',
-                '.CodeMirror'
-            ].join(','));
-            if (!editable) return;
-            if (!this._isNarratorShortcutAllowedTarget(target)) return;
-            if (!this._eventMatchesNarratorKeybinding(event)) return;
-
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            void this._toggleNarratorMode();
-        };
-
-        // 채팅 ProseMirror가 입력을 처리하기 전에, 현재 사용자 Keybinding과 일치하는 경우만 가로챈다.
-        document.addEventListener('keydown', this._narratorShortcutHandler, true);
-    }
-
-    static _syncNarratorButtons() {
-        const pressed = this._narratorModeActive ? 'true' : 'false';
-        document.querySelectorAll('.lichsoma-speaker-selector .narrator-btn').forEach(button => {
-            button.setAttribute('aria-pressed', pressed);
-        });
-    }
+    static _syncNarratorButtons(...args) { return narratorController._syncNarratorButtons(...args); }
 
     // 나레이터 모드 토글
-    static async _toggleNarratorMode() {
-        if (!game.user.isGM) return;
-        this._narratorModeActive = !this._narratorModeActive;
-        
-        // 메인 채팅과 팝아웃에 존재하는 모든 나레이터 버튼 상태 업데이트
-        this._syncNarratorButtons();
-        
-        // 유저 플래그에 상태 저장 (새로고침 시 복원용)
-        try {
-            await game.user.setFlag('lichsoma-speaker-selector', 'narratorModeActive', this._narratorModeActive);
-        } catch (e) {
-        }
-        
-        // 로컬에서 나레이터 라인 표시/숨김
-        this._updateNarratorLine(this._narratorModeActive);
-        
-    }
+    static _toggleNarratorMode(...args) { return narratorController._toggleNarratorMode(...args); }
     
-    static _clearNarratorLineTransition() {
-        if (this._narratorLineRemovalTimeout) {
-            clearTimeout(this._narratorLineRemovalTimeout);
-            this._narratorLineRemovalTimeout = null;
-        }
-        if (this._narratorLineEnterFrame) {
-            cancelAnimationFrame(this._narratorLineEnterFrame);
-            this._narratorLineEnterFrame = null;
-        }
-        if (this._narratorLineEnterSecondFrame) {
-            cancelAnimationFrame(this._narratorLineEnterSecondFrame);
-            this._narratorLineEnterSecondFrame = null;
-        }
-    }
+    static _clearNarratorLineTransition(...args) { return narratorController._clearNarratorLineTransition(...args); }
 
     // 나레이터 라인 업데이트
-    static _updateNarratorLine(active, text = '') {
-        this._narratorLineVisible = active === true;
-
-        if (active) {
-            // 진행 중인 제거 예약을 취소해 빠르게 다시 켜도 새 라인이 사라지지 않게 한다.
-            this._clearNarratorLineTransition();
-
-            // 나레이터 라인이 없으면 초기 opacity 0 상태로 생성하고 다음 프레임부터 페이드인한다.
-            if (!this._narratorLineElement) {
-                this._createNarratorLine();
-            } else {
-                this._narratorLineElement.style.opacity = '1';
-            }
-
-            // 텍스트 업데이트
-            if (this._narratorTextElement) {
-                this._narratorTextElement.textContent = text;
-            }
-        } else {
-            // 나레이터 라인이 사라질 때 진행 중인 타이핑과 지연 작업도 함께 정리한다.
-            this._clearNarratorTypingTimers();
-            this._clearNarratorLineTransition();
-
-            // 나레이터 라인 페이드아웃 후 제거
-            const line = this._narratorLineElement;
-            if (line) {
-                line.style.opacity = '0';
-                this._narratorLineRemovalTimeout = setTimeout(() => {
-                    this._narratorLineRemovalTimeout = null;
-                    if (this._narratorLineVisible || this._narratorLineElement !== line) return;
-
-                    line.remove();
-                    this._narratorLineElement = null;
-                    this._narratorTextElement = null;
-                }, 500);
-            }
-        }
-    }
+    static _updateNarratorLine(...args) { return narratorController._updateNarratorLine(...args); }
     
     // 나레이터 라인 생성
-    static _createNarratorLine() {
-        this._clearNarratorLineTransition();
-
-        // 기존 요소 제거
-        if (this._narratorLineElement) {
-            this._narratorLineElement.remove();
-        }
-        
-        // 나레이터 라인 컨테이너 생성
-        this._narratorLineElement = document.createElement('div');
-        this._narratorLineElement.className = 'lichsoma-narrator-line';
-        this._narratorLineElement.style.cssText = `
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 80%;
-            max-width: 80%;
-            height: 50px;
-            pointer-events: none;
-            z-index: 10000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            transition: opacity 0.5s ease-in-out;
-        `;
-        
-        // 배경 바 (좌우로 투명해지는 그라데이션)
-        const bgBar = document.createElement('div');
-        bgBar.style.cssText = `
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.7) 20%, rgba(0, 0, 0, 0.7) 80%, transparent 100%);
-            border-radius: 20px;
-        `;
-        
-        // 텍스트 요소
-        this._narratorTextElement = document.createElement('div');
-        this._narratorTextElement.className = 'lichsoma-narrator-text';
-        this._narratorTextElement.style.cssText = `
-            position: relative;
-            color: white;
-            text-align: center;
-            padding: 0 20px;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
-            white-space: nowrap;
-            overflow: hidden;
-            max-width: 100%;
-            opacity: 1;
-            transition: opacity 0.5s ease-in-out;
-        `;
-        this._narratorTextElement.textContent = '';
-        
-        // 폰트 설정 적용
-        this._applyNarratorFont();
-        
-        this._narratorLineElement.appendChild(bgBar);
-        this._narratorLineElement.appendChild(this._narratorTextElement);
-        document.body.appendChild(this._narratorLineElement);
-        
-        // 첫 화면에는 opacity 0 상태가 실제로 그려지도록 두 프레임을 분리한 뒤 페이드인한다.
-        // 단순 setTimeout은 첫 페인트 이전에 opacity 1이 적용되어 transition이 생략될 수 있다.
-        const line = this._narratorLineElement;
-        line.getBoundingClientRect();
-        this._narratorLineEnterFrame = requestAnimationFrame(() => {
-            this._narratorLineEnterFrame = null;
-            this._narratorLineEnterSecondFrame = requestAnimationFrame(() => {
-                this._narratorLineEnterSecondFrame = null;
-                if (this._narratorLineVisible && this._narratorLineElement === line) {
-                    line.style.opacity = '1';
-                }
-            });
-        });
-        
-    }
+    static _createNarratorLine(...args) { return narratorController._createNarratorLine(...args); }
     
-    static _setupNarratorSynchronization() {
-        if (this._narratorSynchronizationInitialized) return;
-        this._narratorSynchronizationInitialized = true;
-
-        Hooks.on('updateUser', (user, changes, options, userId) => {
-            if (!isNarratorStateUpdate(user, changes, userId, game.users)) return;
-            const active = game.users.some(u => u.isGM && u.active
-                && u.getFlag('lichsoma-speaker-selector', 'narratorModeActive') === true);
-            this._updateNarratorLine(active);
-        });
-
-        Hooks.on('createChatMessage', (message, options, userId) => {
-            const text = getPublicNarratorText(message, userId, game.users);
-            if (text === null) return;
-            const wrapper = document.createElement('div');
-            wrapper.innerHTML = text;
-            const plainText = (wrapper.textContent || '').trim().slice(0, 20000);
-            if (plainText) this._startNarratorTyping(plainText);
-        });
-    }
+    static _setupNarratorSynchronization(...args) { return narratorController._setupNarratorSynchronization(...args); }
     
     // 사용자에게 보이는 문자 단위로 문자열을 분리한다.
-    static _splitNarratorGraphemes(value) {
-        const text = String(value ?? '');
-        if (!text) return [];
-
-        try {
-            if (typeof Intl?.Segmenter === 'function') {
-                const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-                return Array.from(segmenter.segment(text), (entry) => entry.segment);
-            }
-        } catch (_) {
-            // Intl.Segmenter를 사용할 수 없는 환경에서는 코드 포인트 단위로 폴백한다.
-        }
-
-        return Array.from(text);
-    }
+    static _splitNarratorGraphemes(...args) { return narratorController._splitNarratorGraphemes(...args); }
 
     // 나레이터 문자열을 최초 한 번만 일반 텍스트와 루비 구간으로 파싱한다.
-    static _parseNarratorTypingSegments(text) {
-        const source = String(text ?? '');
-        const segments = [];
-        const rubyPattern = /\[\[([^|\]]+?)\|([^\]]+?)\]\]/g;
-        let cursor = 0;
-        let match;
-
-        const pushPlain = (value) => {
-            if (!value) return;
-            const graphemes = this._splitNarratorGraphemes(value);
-            if (graphemes.length) segments.push({ type: 'text', graphemes });
-        };
-
-        while ((match = rubyPattern.exec(source)) !== null) {
-            pushPlain(source.slice(cursor, match.index));
-
-            const base = this._splitNarratorGraphemes(match[1]);
-            const reading = this._splitNarratorGraphemes(match[2]);
-            if (base.length) {
-                segments.push({ type: 'ruby', base, reading });
-            } else {
-                pushPlain(match[0]);
-            }
-
-            cursor = match.index + match[0].length;
-        }
-
-        pushPlain(source.slice(cursor));
-        return segments;
-    }
+    static _parseNarratorTypingSegments(...args) { return narratorController._parseNarratorTypingSegments(...args); }
 
     // 파싱된 세그먼트로 DOM과 글자별 갱신 계획을 한 번만 만든다.
-    static _buildNarratorTypingPlan(text) {
-        const fragment = document.createDocumentFragment();
-        const steps = [];
-        const segments = this._parseNarratorTypingSegments(text);
+    static _buildNarratorTypingPlan(...args) { return narratorController._buildNarratorTypingPlan(...args); }
 
-        for (const segment of segments) {
-            if (segment.type === 'text') {
-                const node = document.createTextNode('');
-                fragment.appendChild(node);
+    static _clearNarratorTypingTimers(...args) { return narratorController._clearNarratorTypingTimers(...args); }
 
-                for (const grapheme of segment.graphemes) {
-                    steps.push({ type: 'text', node, grapheme });
-                }
-                continue;
-            }
-
-            const ruby = document.createElement('ruby');
-            ruby.classList.add('lichsoma-ruby', 'lichsoma-narrator-ruby-progress');
-
-            const rb = document.createElement('rb');
-            rb.textContent = '';
-
-            const rt = document.createElement('rt');
-            rt.setAttribute('aria-label', segment.reading.join(''));
-
-            // 완성된 루비 전체 폭을 처음부터 확보하되, 실제 문자는 한 덩어리로 점진 노출한다.
-            const readingShell = document.createElement('span');
-            readingShell.className = 'lichsoma-narrator-ruby-reading-shell';
-            readingShell.setAttribute('aria-hidden', 'true');
-
-            const readingGhost = document.createElement('span');
-            readingGhost.className = 'lichsoma-narrator-ruby-reading-ghost';
-            readingGhost.textContent = segment.reading.join('');
-
-            const readingVisible = document.createElement('span');
-            readingVisible.className = 'lichsoma-narrator-ruby-reading-visible';
-            readingVisible.textContent = '';
-
-            readingShell.append(readingGhost, readingVisible);
-            rt.appendChild(readingShell);
-            ruby.append(rb, rt);
-            fragment.appendChild(ruby);
-
-            const baseLength = segment.base.length;
-            const readingLength = segment.reading.length;
-            for (let index = 0; index < baseLength; index += 1) {
-                const baseVisible = index + 1;
-                const readingVisibleCount = readingLength > 0
-                    ? Math.max(1, Math.min(readingLength, Math.round((baseVisible * readingLength) / baseLength)))
-                    : 0;
-
-                steps.push({
-                    type: 'ruby',
-                    rb,
-                    readingVisible,
-                    baseText: segment.base.slice(0, baseVisible).join(''),
-                    readingText: segment.reading.slice(0, readingVisibleCount).join(''),
-                    grapheme: segment.base[index]
-                });
-            }
-        }
-
-        return { fragment, steps };
-    }
-
-    static _clearNarratorTypingTimers() {
-        if (this._narratorTypingInterval) {
-            clearInterval(this._narratorTypingInterval);
-            this._narratorTypingInterval = null;
-        }
-        if (this._narratorTypingCompleteTimeout) {
-            clearTimeout(this._narratorTypingCompleteTimeout);
-            this._narratorTypingCompleteTimeout = null;
-        }
-        if (this._narratorFadeTimeout) {
-            clearTimeout(this._narratorFadeTimeout);
-            this._narratorFadeTimeout = null;
-        }
-    }
-
-    static _playNarratorTypingSoundThrottled(grapheme) {
-        if (!grapheme || !String(grapheme).trim()) return;
-
-        const now = globalThis.performance?.now?.() ?? Date.now();
-        const minimumInterval = 55;
-        if ((now - (this._lastNarratorSoundAt || 0)) < minimumInterval) return;
-
-        this._lastNarratorSoundAt = now;
-        this._playNarratorTypingSound();
-    }
+    static _playNarratorTypingSoundThrottled(...args) { return narratorController._playNarratorTypingSoundThrottled(...args); }
 
     // 나레이터 타이핑 효과 시작
-    static _startNarratorTyping(text) {
-        this._clearNarratorTypingTimers();
-        this._lastNarratorSoundAt = 0;
-
-        if (!this._narratorLineElement) {
-            this._createNarratorLine();
-        }
-        if (!this._narratorTextElement) return;
-
-        const { fragment, steps } = this._buildNarratorTypingPlan(text);
-        const typingSpeed = Math.max(
-            1,
-            Number(game.settings.get('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_TYPING_SPEED)) || 100
-        );
-        const duration = 3;
-
-        this._narratorTextElement.replaceChildren(fragment);
-        this._narratorTextElement.style.opacity = '1';
-
-        if (!steps.length) {
-            this._narratorTypingCompleteTimeout = setTimeout(() => this._stopNarratorTyping(), duration * 1000);
-            return;
-        }
-
-        let currentIndex = 0;
-        const advance = () => {
-            const step = steps[currentIndex];
-            if (!step) return;
-
-            if (step.type === 'text') {
-                step.node.appendData(step.grapheme);
-            } else {
-                step.rb.textContent = step.baseText;
-                step.readingVisible.textContent = step.readingText;
-            }
-
-            this._playNarratorTypingSoundThrottled(step.grapheme);
-            currentIndex += 1;
-
-            if (currentIndex >= steps.length) {
-                clearInterval(this._narratorTypingInterval);
-                this._narratorTypingInterval = null;
-                this._narratorTypingCompleteTimeout = setTimeout(() => {
-                    this._narratorTypingCompleteTimeout = null;
-                    this._stopNarratorTyping();
-                }, duration * 1000);
-            }
-        };
-
-        this._narratorTypingInterval = setInterval(advance, typingSpeed);
-        advance();
-    }
+    static _startNarratorTyping(...args) { return narratorController._startNarratorTyping(...args); }
 
     // 나레이터 타이핑 효과 중지
-    static _stopNarratorTyping() {
-        this._clearNarratorTypingTimers();
-
-        if (this._narratorTextElement) {
-            this._narratorTextElement.style.opacity = '0';
-            this._narratorFadeTimeout = setTimeout(() => {
-                this._narratorFadeTimeout = null;
-                if (this._narratorTextElement) {
-                    this._narratorTextElement.replaceChildren();
-                    this._narratorTextElement.style.opacity = '1';
-                }
-            }, 500);
-        }
-    }
+    static _stopNarratorTyping(...args) { return narratorController._stopNarratorTyping(...args); }
     
     // 나레이터 폰트 적용
-    static _applyNarratorFont() {
-        if (!this._narratorTextElement) return;
-
-        try {
-            const profile = this._getWebfontPresentation(this.SETTINGS.NARRATOR_WEBFONT_CSS);
-            const narratorFontSize = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_FONT_SIZE);
-            const style = this._narratorTextElement.style;
-
-            // 웹폰트 CSS가 비어 있으면 Foundry의 기존 폰트 패밀리를 그대로 상속한다.
-            if (profile.family) {
-                style.setProperty('font-family', `${this._quoteFontFamily(profile.family)}, sans-serif`);
-            } else {
-                style.removeProperty('font-family');
-            }
-
-            style.setProperty('font-size', `${narratorFontSize || 18}px`);
-            style.setProperty('font-weight', profile.weight || '900');
-            style.setProperty('font-style', profile.style || 'italic');
-
-            if (profile.variationSettings) {
-                style.setProperty('font-variation-settings', profile.variationSettings);
-            } else {
-                style.removeProperty('font-variation-settings');
-            }
-        } catch (_error) {
-            // 설정이 아직 로드되지 않은 경우 무시
-        }
-    }
+    static _applyNarratorFont(...args) { return speakerFonts._applyNarratorFont(...args); }
 
     // 나레이터 타이핑 사운드 재생
-    static _playNarratorTypingSound() {
-        try {
-            const soundPath = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_TYPING_SOUND);
-            
-            // 사운드 경로가 설정되어 있으면 재생
-            if (soundPath && soundPath.trim() !== '') {
-                if (foundry && foundry.audio && foundry.audio.AudioHelper) {
-                    foundry.audio.AudioHelper.play({
-                        src: soundPath,
-                        volume: 0.5,
-                        loop: false,
-                        autoplay: true
-                    }, false); // 각 클라이언트가 동일한 타이핑 진행에 맞춰 로컬에서 재생
-                }
-            }
-        } catch (e) {
-            // 사운드 재생 실패 시 무시
-            console.warn('나레이터 타이핑 사운드 재생 실패:', e);
-        }
-    }
+    static _playNarratorTypingSound(...args) { return narratorController._playNarratorTypingSound(...args); }
 }
+
+// State belongs to feature controllers; existing property names remain compatible.
+const speakerFonts=createSpeakerFonts(SpeakerSelector);
+const actorGridController=createActorGridController(SpeakerSelector);
+const narratorController=createNarratorController(SpeakerSelector);
+Object.defineProperties(SpeakerSelector,{
+ _actorGridActors: {configurable:true,enumerable:true,get:()=>actorGridController.state.actors,set:value=>{actorGridController.state.actors=value;}},
+ _actorGridWindow: {configurable:true,enumerable:true,get:()=>actorGridController.state.window,set:value=>{actorGridController.state.window=value;}},
+ _actorGridApp: {configurable:true,enumerable:true,get:()=>actorGridController.state.app,set:value=>{actorGridController.state.app=value;}},
+ _actorGridRows: {configurable:true,enumerable:true,get:()=>actorGridController.state.rows,set:value=>{actorGridController.state.rows=value;}},
+ _actorGridCols: {configurable:true,enumerable:true,get:()=>actorGridController.state.columns,set:value=>{actorGridController.state.columns=value;}},
+ _folderStates: {configurable:true,enumerable:true,get:()=>actorGridController.state.folderStates,set:value=>{actorGridController.state.folderStates=value;}},
+ _tokenHUDHooksRegistered: {configurable:true,enumerable:true,get:()=>actorGridController.state.tokenHUDHooksRegistered,set:value=>{actorGridController.state.tokenHUDHooksRegistered=value;}},
+ _actorDragPreview: {configurable:true,enumerable:true,get:()=>actorGridController.state.dragPreview,set:value=>{actorGridController.state.dragPreview=value;}},
+ _narratorModeActive: {configurable:true,enumerable:true,get:()=>narratorController.state.modeActive,set:value=>{narratorController.state.modeActive=value;}},
+ _narratorLineElement: {configurable:true,enumerable:true,get:()=>narratorController.state.lineElement,set:value=>{narratorController.state.lineElement=value;}},
+ _narratorTextElement: {configurable:true,enumerable:true,get:()=>narratorController.state.textElement,set:value=>{narratorController.state.textElement=value;}},
+ _narratorLineVisible: {configurable:true,enumerable:true,get:()=>narratorController.state.lineVisible,set:value=>{narratorController.state.lineVisible=value;}},
+ _narratorTypingInterval: {configurable:true,enumerable:true,get:()=>narratorController.state.typingInterval,set:value=>{narratorController.state.typingInterval=value;}},
+ _narratorTypingCompleteTimeout: {configurable:true,enumerable:true,get:()=>narratorController.state.typingCompleteTimeout,set:value=>{narratorController.state.typingCompleteTimeout=value;}},
+ _narratorFadeTimeout: {configurable:true,enumerable:true,get:()=>narratorController.state.fadeTimeout,set:value=>{narratorController.state.fadeTimeout=value;}},
+ _narratorLineRemovalTimeout: {configurable:true,enumerable:true,get:()=>narratorController.state.lineRemovalTimeout,set:value=>{narratorController.state.lineRemovalTimeout=value;}},
+ _narratorLineEnterFrame: {configurable:true,enumerable:true,get:()=>narratorController.state.lineEnterFrame,set:value=>{narratorController.state.lineEnterFrame=value;}},
+ _narratorLineEnterSecondFrame: {configurable:true,enumerable:true,get:()=>narratorController.state.lineEnterSecondFrame,set:value=>{narratorController.state.lineEnterSecondFrame=value;}},
+ _lastNarratorSoundAt: {configurable:true,enumerable:true,get:()=>narratorController.state.lastNarratorSoundAt,set:value=>{narratorController.state.lastNarratorSoundAt=value;}},
+ _narratorSynchronizationInitialized: {configurable:true,enumerable:true,get:()=>narratorController.state.synchronizationInitialized,set:value=>{narratorController.state.synchronizationInitialized=value;}},
+ _narratorShortcutInitialized: {configurable:true,enumerable:true,get:()=>narratorController.state.shortcutInitialized,set:value=>{narratorController.state.shortcutInitialized=value;}},
+ _narratorShortcutHandler: {configurable:true,enumerable:true,get:()=>narratorController.state.shortcutHandler,set:value=>{narratorController.state.shortcutHandler=value;}}
+});
 
 // 정적 변수 초기화
 SpeakerSelector._isRenderingSelector = false;
@@ -3934,192 +2946,27 @@ SpeakerSelector._chatInputGlobalListenersRegistered = false;
 // 선택한 스피커 (ooc, 빈 문자열 등)
 SpeakerSelector._selectedSpeaker = '';
 
-// 나레이터 모드 상태 관리
-SpeakerSelector._narratorModeActive = false;
-SpeakerSelector._narratorLineElement = null;
-SpeakerSelector._narratorTextElement = null;
-SpeakerSelector._narratorLineVisible = false;
-SpeakerSelector._narratorTypingInterval = null;
-SpeakerSelector._narratorTypingCompleteTimeout = null;
-SpeakerSelector._narratorFadeTimeout = null;
-SpeakerSelector._narratorLineRemovalTimeout = null;
-SpeakerSelector._narratorLineEnterFrame = null;
-SpeakerSelector._narratorLineEnterSecondFrame = null;
-SpeakerSelector._lastNarratorSoundAt = 0;
-SpeakerSelector._narratorSynchronizationInitialized = false;
-SpeakerSelector._narratorShortcutInitialized = false;
-SpeakerSelector._narratorShortcutHandler = null;
-
-// 액터 격자 관리
-SpeakerSelector._actorGridActors = [];
-SpeakerSelector._actorGridWindow = null;
-SpeakerSelector._actorGridApp = null;
-SpeakerSelector._actorGridRows = 5; // 기본 행 수 (4x5 = 20칸)
-SpeakerSelector._actorGridCols = 4; // 열 수
-SpeakerSelector._folderStates = new Map(); // 폴더 열림/닫힘 상태 관리
-SpeakerSelector._tokenHUDHooksRegistered = false;
-
 // ===== Token HUD 스피커 토글 함수들 =====
 
-SpeakerSelector._registerTokenHUDHooks = function() {
-    if (this._tokenHUDHooksRegistered) return;
-    this._tokenHUDHooksRegistered = true;
+SpeakerSelector._registerTokenHUDHooks = function(...args) { return actorGridController._registerTokenHUDHooks(...args); };
 
-    const renderTokenHUDButton = (app, html, data) => {
-        this._renderTokenHUDSpeakerButton(app, html, data);
-    };
+SpeakerSelector._resolveTokenFromHUD = function(...args) { return actorGridController._resolveTokenFromHUD(...args); };
 
-    Hooks.on('renderTokenHUD', renderTokenHUDButton);
-    Hooks.on('renderTokenHUDHTML', renderTokenHUDButton);
-};
+SpeakerSelector._resolveWorldActorFromToken = function(...args) { return actorGridController._resolveWorldActorFromToken(...args); };
 
-SpeakerSelector._resolveTokenFromHUD = function(app, data = {}) {
-    const object = app?.object ?? app?.document ?? null;
-    if (object?.actor) return object;
-    if (object?.object?.actor) return object.object;
-    if (object?.document?.actor) return object;
+SpeakerSelector._getTokenHUDRootElement = function(...args) { return actorGridController._getTokenHUDRootElement(...args); };
 
-    const tokenId = data?._id || data?.id || data?.tokenId || object?.id || object?._id || object?.document?.id || null;
-    if (!tokenId) return null;
+SpeakerSelector._getTokenHUDLeftColumn = function(...args) { return actorGridController._getTokenHUDLeftColumn(...args); };
 
-    return canvas?.tokens?.get?.(tokenId)
-        || canvas?.tokens?.placeables?.find?.((token) => token.id === tokenId || token.document?.id === tokenId)
-        || null;
-};
+SpeakerSelector._isActorInSpeakerGrid = function(...args) { return actorGridController._isActorInSpeakerGrid(...args); };
 
-SpeakerSelector._resolveWorldActorFromToken = function(token) {
-    if (!token) return null;
-    const actorId = token.document?.actorId || token.actorId || token.actor?.id || null;
-    if (!actorId) return null;
-    return game.actors?.get?.(actorId) || null;
-};
+SpeakerSelector._trimActorGridActors = function(...args) { return actorGridController._trimActorGridActors(...args); };
 
-SpeakerSelector._getTokenHUDRootElement = function(app, html) {
-    return SpeakerSelectorCompat.asElement(html)
-        || SpeakerSelectorCompat.asElement(app)
-        || document.querySelector('#token-hud')
-        || null;
-};
+SpeakerSelector._updateTokenHUDSpeakerButtonState = function(...args) { return actorGridController._updateTokenHUDSpeakerButtonState(...args); };
 
-SpeakerSelector._getTokenHUDLeftColumn = function(hudElement) {
-    if (!hudElement) return null;
-    return hudElement.querySelector('.col.left')
-        || hudElement.querySelector('.left.col')
-        || hudElement.querySelector('[class~="col"][class~="left"]')
-        || null;
-};
+SpeakerSelector._renderTokenHUDSpeakerButton = function(...args) { return actorGridController._renderTokenHUDSpeakerButton(...args); };
 
-SpeakerSelector._isActorInSpeakerGrid = function(actorId) {
-    if (!actorId) return false;
-    return Array.isArray(this._actorGridActors) && this._actorGridActors.includes(actorId);
-};
-
-SpeakerSelector._trimActorGridActors = function() {
-    while (this._actorGridActors.length > 0 && this._actorGridActors[this._actorGridActors.length - 1] === null) {
-        this._actorGridActors.pop();
-    }
-};
-
-SpeakerSelector._updateTokenHUDSpeakerButtonState = function(button, actorId) {
-    if (!button || !actorId) return;
-    const isRegistered = this._isActorInSpeakerGrid(actorId);
-    button.classList.toggle('active', isRegistered);
-    button.dataset.lichsomaSpeakerRegistered = isRegistered ? 'true' : 'false';
-    button.setAttribute('aria-pressed', isRegistered ? 'true' : 'false');
-};
-
-SpeakerSelector._renderTokenHUDSpeakerButton = function(app, html, data = {}) {
-    if (!game.user?.isGM) return;
-
-    const hudElement = this._getTokenHUDRootElement(app, html);
-    const leftColumn = this._getTokenHUDLeftColumn(hudElement);
-    if (!leftColumn) return;
-
-    const token = this._resolveTokenFromHUD(app, data);
-    const actor = this._resolveWorldActorFromToken(token);
-    if (!actor) return;
-
-    const actorId = actor.id;
-    const title = game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.TokenHUD.Title');
-    const ariaLabel = game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.TokenHUD.AriaLabel');
-
-    let button = leftColumn.querySelector('.lichsoma-token-hud-speaker-toggle');
-    if (!button) {
-        button = document.createElement('div');
-        button.classList.add('control-icon', 'lichsoma-token-hud-speaker-toggle');
-        button.setAttribute('role', 'button');
-        button.setAttribute('tabindex', '0');
-        button.innerHTML = '<i class="fa-solid fa-masks-theater"></i>';
-        leftColumn.appendChild(button);
-    }
-
-    button.dataset.actorId = actorId;
-    button.title = title;
-    button.setAttribute('aria-label', ariaLabel);
-    this._updateTokenHUDSpeakerButtonState(button, actorId);
-
-    button.onmousedown = (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-    };
-    button.onclick = (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        void this._toggleTokenHUDSpeakerRegistration(token, button);
-    };
-    button.onkeydown = (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        event.stopPropagation();
-        void this._toggleTokenHUDSpeakerRegistration(token, button);
-    };
-};
-
-SpeakerSelector._toggleTokenHUDSpeakerRegistration = async function(token, button = null) {
-    if (!game.user?.isGM) {
-        ui.notifications.warn(game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Notifications.GMOnly'));
-        return;
-    }
-
-    const actor = this._resolveWorldActorFromToken(token);
-    if (!actor) {
-        ui.notifications.warn(game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Notifications.NoActor'));
-        return;
-    }
-
-    const actorId = actor.id;
-    const maxSlots = this._actorGridRows * this._actorGridCols;
-    const savedData = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.ACTOR_GRID_ACTORS) || [];
-    this._actorGridActors = Array.isArray(savedData) ? [...savedData] : [];
-
-    const existingIndex = this._actorGridActors.indexOf(actorId);
-    if (existingIndex !== -1) {
-        this._actorGridActors = this._actorGridActors.filter((id) => id !== actorId);
-        this._trimActorGridActors();
-    } else {
-        while (this._actorGridActors.length < maxSlots) {
-            this._actorGridActors.push(null);
-        }
-
-        const emptyIndex = this._actorGridActors.findIndex((id) => id === null || id === undefined || id === '');
-        if (emptyIndex === -1) {
-            ui.notifications.warn(game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Notifications.NoEmptySlot'));
-            return;
-        }
-
-        this._actorGridActors[emptyIndex] = actorId;
-        this._trimActorGridActors();
-    }
-
-    const saved = this._saveActorGridData();
-    if (saved && typeof saved.then === 'function') {
-        await saved;
-    }
-
-    this._updateActorGridWindow();
-    this._updateSpeakerDropdown();
-    this._updateTokenHUDSpeakerButtonState(button, actorId);
-};
+SpeakerSelector._toggleTokenHUDSpeakerRegistration = function(...args) { return actorGridController._toggleTokenHUDSpeakerRegistration(...args); };
 
 // 모듈 초기화
 Hooks.once('init', () => {
@@ -4136,802 +2983,56 @@ Hooks.once('ready', async () => {
 
 // ===== 액터 격자 다이얼로그 함수들 =====
 
-SpeakerSelector._showActorGridDialog = async function() {
-    if (!game.user.isGM) {
-        ui.notifications.warn(game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Notifications.GMOnly'));
-        return;
-    }
-    if (this._actorGridApp?.rendered) {
-        await this._closeActorGridWindow();
-        return;
-    }
-    this._actorGridApp = new LichsomaActorGridSettingApp();
-    await this._actorGridApp.render({ force: true });
-};
+SpeakerSelector._showActorGridDialog = function(...args) { return actorGridController._showActorGridDialog(...args); };
 
-SpeakerSelector._closeActorGridWindow = async function() {
-    if (!this._actorGridApp) return;
-    await this._actorGridApp.close();
-};
+SpeakerSelector._closeActorGridWindow = function(...args) { return actorGridController._closeActorGridWindow(...args); };
 
-SpeakerSelector._createActorGridContent = function() {
-    const totalSlots = this._actorGridRows * this._actorGridCols;
-    let gridHTML = `<div class="lichsoma-actor-grid" style="grid-template-columns: repeat(${this._actorGridCols}, 1fr); grid-template-rows: repeat(${this._actorGridRows}, 1fr);">`;
-    
-    for (let i = 0; i < totalSlots; i++) {
-        const actorId = this._actorGridActors[i] || null;
-        const actor = actorId ? game.actors.get(actorId) : null;
-        const safeName = actor ? foundry.utils.escapeHTML(String(actor.name ?? '')) : '';
-        
-        gridHTML += `
-            <div class="lichsoma-grid-slot" data-slot="${i}" draggable="${actor ? 'true' : 'false'}">
-                ${actor ? `
-                    <div class="lichsoma-slot-actor">
-                        <img src="${actor.img}" alt="${safeName}" title="${safeName}" draggable="false">
-                        <span class="actor-name" title="${safeName}">${safeName}</span>
-                    </div>
-                ` : `
-                    <div class="lichsoma-slot-empty">
-                        <span class="drop-hint">${game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Dialog.DropHint')}</span>
-                    </div>
-                `}
-            </div>
-        `;
-    }
-    
-    gridHTML += '</div>';
-    
-    return gridHTML;
-};
+SpeakerSelector._createActorGridContent = function(...args) { return actorGridController._createActorGridContent(...args); };
 
-SpeakerSelector._createAvailableActorsContent = function(searchTerm = '') {
-    const { actors, hasTaskbarModule } = getAccessibleActors(searchTerm);
-    const tree = buildActorFolderTree(actors);
-    const placeholder = hasTaskbarModule
-        ? game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Dialog.SearchPlaceholderWithTags')
-        : game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Dialog.SearchPlaceholder');
-
-    const renderActor = (actor) => {
-        const inGrid = this._actorGridActors.includes(actor.id);
-        const name = foundry.utils.escapeHTML(String(actor.name ?? ''));
-        const image = foundry.utils.escapeHTML(String(actor.img ?? ''));
-        return `
-            <div class="lichsoma-available-actor${inGrid ? ' lichsoma-available-actor-in-grid' : ''}" data-actor-id="${actor.id}" draggable="${inGrid ? 'false' : 'true'}">
-                <img src="${image}" alt="${name}" draggable="false">
-                <span>${name}</span>
-            </div>
-        `;
-    };
-
-    const treeHTML = renderActorFolderTree({
-        ...tree,
-        folderStates: this._folderStates,
-        renderActor,
-        noFolderLabel: game.i18n.localize('SPEAKERSELECTOR.ActorTree.NoFolder')
-    });
-
-    return `<div class="lichsoma-available-actors">
-        <h3 style="font-size: 12pt; font-weight: bold; margin: 0 0 8px 0;">${game.i18n.localize('SPEAKERSELECTOR.SpeakerSetting.Dialog.AvailableActors')}</h3>
-        <div style="margin-bottom: 8px;">
-            <input type="text" class="lichsoma-actor-search" placeholder="${foundry.utils.escapeHTML(placeholder)}" value="${foundry.utils.escapeHTML(searchTerm)}" />
-        </div>
-        ${treeHTML}
-    </div>`;
-};
+SpeakerSelector._createAvailableActorsContent = function(...args) { return actorGridController._createAvailableActorsContent(...args); };
 
 /**
  * 메시지 센더 수정 — 스피커 설정과 동일한 필터·폴더·태그 검색으로 액터 목록 HTML 생성 (본문만)
  */
-SpeakerSelector._createActorPickerListBodyHTML = function(searchTerm = '', selectedActorId = '', folderStates = new Map()) {
-    const { actors } = getAccessibleActors(searchTerm);
-    const tree = buildActorFolderTree(actors);
-    const actorNone = game.i18n.localize('SPEAKERSELECTOR.ChatSenderEdit.ActorNone');
-    const oocSelected = !selectedActorId ? ' selected' : '';
+SpeakerSelector._createActorPickerListBodyHTML = function(...args) { return actorGridController._createActorPickerListBodyHTML(...args); };
 
-    const renderActor = (actor) => {
-        const selected = actor.id === selectedActorId ? ' selected' : '';
-        const name = foundry.utils.escapeHTML(String(actor.name ?? ''));
-        const image = foundry.utils.escapeHTML(String(actor.img ?? ''));
-        return `
-            <div class="lichsoma-available-actor lichsoma-sender-edit-actor-pick${selected}" data-actor-id="${actor.id}" draggable="false">
-                <img src="${image}" alt="${name}" draggable="false">
-                <span>${name}</span>
-            </div>
-        `;
-    };
+SpeakerSelector._syncAvailableActorsInGridVisuals = function(...args) { return actorGridController._syncAvailableActorsInGridVisuals(...args); };
 
-    const treeHTML = renderActorFolderTree({
-        ...tree,
-        folderStates,
-        renderActor,
-        noFolderLabel: game.i18n.localize('SPEAKERSELECTOR.ActorTree.NoFolder')
-    });
+SpeakerSelector._setupActorGridSlotEvents = function(...args) { return actorGridController._setupActorGridSlotEvents(...args); };
 
-    return `
-        <div class="lichsoma-available-actor lichsoma-sender-edit-ooc${oocSelected}" data-actor-id="" draggable="false">
-            <i class="fas fa-user-slash" draggable="false"></i>
-            <span>${foundry.utils.escapeHTML(actorNone)}</span>
-        </div>
-        ${treeHTML}
-    `;
-};
+SpeakerSelector._setupActorGridListPanelEvents = function(...args) { return actorGridController._setupActorGridListPanelEvents(...args); };
 
-SpeakerSelector._syncAvailableActorsInGridVisuals = function() {
-    if (!this._actorGridWindow) return;
-    this._actorGridWindow.querySelectorAll('.lichsoma-available-actor[data-actor-id]').forEach(el => {
-        const id = el.getAttribute('data-actor-id');
-        const inGrid = id && this._actorGridActors.includes(id);
-        el.classList.toggle('lichsoma-available-actor-in-grid', !!inGrid);
-        el.draggable = !inGrid;
-    });
-};
+SpeakerSelector._setupActorGridEvents = function(...args) { return actorGridController._setupActorGridEvents(...args); };
 
-SpeakerSelector._setupActorGridSlotEvents = function() {
-    if (!this._actorGridWindow) return;
-    const gridSlots = this._actorGridWindow.querySelectorAll('.lichsoma-grid-slot');
-    gridSlots.forEach(slot => {
-        slot.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            e.currentTarget.classList.add('drag-over');
-        });
-        slot.addEventListener('dragleave', (e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) {
-                e.currentTarget.classList.remove('drag-over');
-            }
-        });
-        slot.addEventListener('drop', (e) => this._handleGridDrop(e));
-        slot.addEventListener('dragstart', (e) => this._handleGridDragStart(e));
-        slot.addEventListener('dragend', (e) => this._handleGridDragEnd(e));
-        slot.addEventListener('contextmenu', (e) => this._handleGridSlotRightClick(e));
-    });
-};
-
-SpeakerSelector._setupActorGridListPanelEvents = function() {
-    if (!this._actorGridWindow) return;
-
-    const availableActors = this._actorGridWindow.querySelectorAll('.lichsoma-available-actor');
-    availableActors.forEach(actor => {
-        actor.addEventListener('dragstart', (e) => this._handleActorDragStart(e));
-        actor.addEventListener('dragend', (e) => this._handleGridDragEnd(e));
-    });
-
-    const folderHeaders = this._actorGridWindow.querySelectorAll('.lichsoma-folder-header');
-    folderHeaders.forEach(header => {
-        header.addEventListener('click', (e) => this._handleFolderToggle(e));
-    });
-
-    const searchInput = this._actorGridWindow.querySelector('.lichsoma-actor-search');
-    if (searchInput) {
-        const newSearchInput = searchInput.cloneNode(true);
-        searchInput.parentNode.replaceChild(newSearchInput, searchInput);
-
-        let searchTimeout = null;
-        let isComposing = false;
-
-        newSearchInput.addEventListener('compositionstart', () => {
-            isComposing = true;
-            clearTimeout(searchTimeout);
-        });
-
-        newSearchInput.addEventListener('compositionend', (e) => {
-            isComposing = false;
-            const searchTerm = e.target.value.trim();
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
-                this._handleActorSearch(searchTerm);
-            }, 300);
-        });
-
-        newSearchInput.addEventListener('input', (e) => {
-            if (isComposing) return;
-            const searchTerm = e.target.value.trim();
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
-                this._handleActorSearch(searchTerm);
-            }, 300);
-        });
-    }
-};
-
-SpeakerSelector._setupActorGridEvents = function() {
-    if (!this._actorGridWindow) return;
-    this._setupActorGridSlotEvents();
-    this._setupActorGridListPanelEvents();
-};
-
-SpeakerSelector._handleGridDrop = function(e) {
-    e.preventDefault();
-    e.currentTarget.classList.remove('drag-over');
-    
-    const targetSlotIndex = parseInt(e.currentTarget.dataset.slot);
-    const draggedActorId = e.dataTransfer.getData('text/plain');
-    const sourceSlotIndexStr = e.dataTransfer.getData('text/slot-index');
-    
-    if (!draggedActorId) return;
-    
-    // 기존 위치 찾기
-    const sourceIndex = sourceSlotIndexStr !== '' ? parseInt(sourceSlotIndexStr) : this._actorGridActors.indexOf(draggedActorId);
-    
-    // 같은 슬롯에 드롭하면 무시
-    if (sourceIndex === targetSlotIndex) return;
-    
-    if (sourceIndex !== -1) {
-        // 격자 내에서 이동/교환하는 경우
-        const targetActorId = this._actorGridActors[targetSlotIndex];
-        
-        // 배열 길이를 슬롯 수만큼 확장 (필요한 경우)
-        const maxSlots = this._actorGridRows * this._actorGridCols;
-        while (this._actorGridActors.length < maxSlots) {
-            this._actorGridActors.push(null);
-        }
-        
-        // 위치 교환 또는 이동
-        if (targetActorId) {
-            // 대상 슬롯에 액터가 있으면 교환
-            this._actorGridActors[sourceIndex] = targetActorId;
-            this._actorGridActors[targetSlotIndex] = draggedActorId;
-        } else {
-            // 대상 슬롯이 비어있으면 이동
-            this._actorGridActors[sourceIndex] = null;
-            this._actorGridActors[targetSlotIndex] = draggedActorId;
-        }
-        
-        // null 값 제거 (배열 끝부분의 null만)
-        while (this._actorGridActors.length > 0 && this._actorGridActors[this._actorGridActors.length - 1] === null) {
-            this._actorGridActors.pop();
-        }
-    } else {
-        // 새로운 액터를 격자에 추가하는 경우
-        const maxSlots = this._actorGridRows * this._actorGridCols;
-        if (this._actorGridActors.length < maxSlots) {
-            // 배열 길이를 슬롯 수만큼 확장 (필요한 경우)
-            while (this._actorGridActors.length <= targetSlotIndex) {
-                this._actorGridActors.push(null);
-            }
-            
-            if (this._actorGridActors[targetSlotIndex] === null || this._actorGridActors[targetSlotIndex] === undefined) {
-                this._actorGridActors[targetSlotIndex] = draggedActorId;
-            } else {
-                // 슬롯이 차있으면 빈 슬롯 찾아서 추가
-                const emptyIndex = this._actorGridActors.findIndex(id => id === null || id === undefined);
-                if (emptyIndex !== -1) {
-                    this._actorGridActors[emptyIndex] = draggedActorId;
-                } else if (this._actorGridActors.length < maxSlots) {
-                    this._actorGridActors.push(draggedActorId);
-                }
-            }
-            
-            // null 값 제거 (배열 끝부분의 null만)
-            while (this._actorGridActors.length > 0 && this._actorGridActors[this._actorGridActors.length - 1] === null) {
-                this._actorGridActors.pop();
-            }
-        }
-    }
-    
-    // UI 업데이트 및 데이터 저장
-    this._saveActorGridData();
-    this._updateActorGridWindow();
-    this._updateSpeakerDropdown();
-};
+SpeakerSelector._handleGridDrop = function(...args) { return actorGridController._handleGridDrop(...args); };
 
 // Native drag snapshots include the hovered row and its transparency. Supply a
 // compact, opaque card before fading the source instead of copying that row.
-SpeakerSelector._setActorDragPreview = function(e, actorId) {
-    if (!['retro-terminal', 'terminal-red'].includes(getChatTheme()) || !e.dataTransfer?.setDragImage) return;
-    this._actorDragPreview?.remove();
-    const actor = game.actors.get(actorId);
-    const preview = document.createElement('div');
-    preview.className = 'lichsoma-speaker-drag-preview';
-    const sourceImage = e.currentTarget.querySelector('img');
-    if (sourceImage) preview.append(sourceImage.cloneNode(false));
-    else if (actor?.img) {
-        const image = document.createElement('img');
-        image.src = actor.img;
-        preview.append(image);
-    }
-    const name = document.createElement('span');
-    name.textContent = actor?.name || e.currentTarget.querySelector('.actor-name, span')?.textContent || '';
-    preview.append(name);
-    document.body.append(preview);
-    this._actorDragPreview = preview;
-    e.dataTransfer.setDragImage(preview, 20, 20);
-    // The browser captures the drag bitmap at the end of the dragstart event.
-    setTimeout(() => {
-        preview.remove();
-        if (this._actorDragPreview === preview) this._actorDragPreview = null;
-    }, 0);
-};
+SpeakerSelector._setActorDragPreview = function(...args) { return actorGridController._setActorDragPreview(...args); };
 
-SpeakerSelector._handleGridDragStart = function(e) {
-    const slotIndex = parseInt(e.currentTarget.dataset.slot);
-    const actorId = this._actorGridActors[slotIndex];
-    
-    if (!actorId) {
-        e.preventDefault();
-        return false;
-    }
-    
-    // 액터 ID와 원본 슬롯 인덱스를 모두 저장
-    e.dataTransfer.setData('text/plain', actorId);
-    e.dataTransfer.setData('text/slot-index', slotIndex.toString());
-    e.dataTransfer.effectAllowed = 'move';
-    this._setActorDragPreview(e, actorId);
-    e.currentTarget.style.opacity = '0.5';
-};
+SpeakerSelector._handleGridDragStart = function(...args) { return actorGridController._handleGridDragStart(...args); };
 
-SpeakerSelector._handleGridDragEnd = function(e) {
-    this._actorDragPreview?.remove();
-    this._actorDragPreview = null;
-    const root = this._actorGridApp?.element ?? document;
-    root.querySelectorAll('.lichsoma-grid-slot').forEach(slot => {
-        slot.classList.remove('drag-over');
-        slot.style.opacity = '';
-    });
-    root.querySelectorAll('.lichsoma-available-actor').forEach(actor => {
-        actor.style.opacity = '';
-    });
-};
+SpeakerSelector._handleGridDragEnd = function(...args) { return actorGridController._handleGridDragEnd(...args); };
 
-SpeakerSelector._handleActorDragStart = function(e) {
-    if (e.currentTarget.classList.contains('lichsoma-available-actor-in-grid')) {
-        e.preventDefault();
-        return false;
-    }
-    const actorId = e.currentTarget.dataset.actorId;
-    e.dataTransfer.setData('text/plain', actorId);
-    e.dataTransfer.effectAllowed = 'copy';
-    this._setActorDragPreview(e, actorId);
-    e.currentTarget.style.opacity = '0.5';
-};
+SpeakerSelector._handleActorDragStart = function(...args) { return actorGridController._handleActorDragStart(...args); };
 
-SpeakerSelector._handleGridSlotRightClick = function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    const slotIndex = parseInt(e.currentTarget.dataset.slot);
-    const actorId = this._actorGridActors[slotIndex];
-    
-    if (!actorId) return;
-    
-    const actor = game.actors.get(actorId);
-    if (!actor) return;
-    
-    // 그리드에서 제거
-    const index = this._actorGridActors.indexOf(actorId);
-    if (index !== -1) {
-        this._actorGridActors.splice(index, 1);
-        this._saveActorGridData();
-        this._updateActorGridWindow();
-        this._updateSpeakerDropdown();
-        ui.notifications.info(game.i18n.format('SPEAKERSELECTOR.Notifications.ActorRemovedFromGrid', { actorName: actor.name }));
-    }
-};
+SpeakerSelector._handleGridSlotRightClick = function(...args) { return actorGridController._handleGridSlotRightClick(...args); };
 
-SpeakerSelector._updateActorGridWindow = function() {
-    if (!this._actorGridWindow) return;
-    const contentContainer = this._actorGridWindow.querySelector('.lichsoma-actor-grid-container');
-    if (!contentContainer) return;
-    const oldGrid = contentContainer.querySelector('.lichsoma-actor-grid');
-    if (!oldGrid) return;
-    const temp = document.createElement('div');
-    temp.innerHTML = this._createActorGridContent().trim();
-    const newGrid = temp.firstElementChild;
-    if (!newGrid) return;
-    oldGrid.replaceWith(newGrid);
-    this._setupActorGridSlotEvents();
-    this._syncAvailableActorsInGridVisuals();
-};
+SpeakerSelector._updateActorGridWindow = function(...args) { return actorGridController._updateActorGridWindow(...args); };
 
-SpeakerSelector._handleFolderToggle = function(e) {
-    const header = e.currentTarget;
-    const folderSection = header.closest('.lichsoma-folder-section');
-    const folderActors = folderSection?.querySelector('.lichsoma-folder-actors');
-    const folderId = header.getAttribute('data-folder-id');
-    
-    if (folderActors && folderId) {
-        const isCollapsed = folderActors.style.display === 'none';
-        const newState = isCollapsed ? true : false; // true = 열림, false = 닫힘
-        
-        // 표시 상태 변경
-        folderActors.style.display = newState ? 'block' : 'none';
-        
-        // 아이콘 변경
-        const icon = header.querySelector('i');
-        if (icon) {
-            icon.className = newState ? 'fas fa-folder-open' : 'fas fa-folder';
-        }
-        
-        // 상태 저장
-        this._folderStates.set(folderId, newState);
-    }
-};
+SpeakerSelector._handleFolderToggle = function(...args) { return actorGridController._handleFolderToggle(...args); };
 
-SpeakerSelector._handleActorSearch = function(searchTerm) {
-    if (!this._actorGridWindow || !this._actorGridApp?.rendered) return;
-    
-    const contentContainer = this._actorGridWindow.querySelector('.lichsoma-actor-grid-container');
-    if (!contentContainer) return;
-    
-    const availableActorsContainer = contentContainer.querySelector('.lichsoma-available-actors-container');
-    if (!availableActorsContainer) return;
-    
-    // 검색 입력 필드의 선택 범위와 포커스 상태 저장
-    const searchInput = this._actorGridWindow.querySelector('.lichsoma-actor-search');
-    let selectionStart = 0;
-    let selectionEnd = 0;
-    let hadFocus = false;
-    
-    if (searchInput) {
-        hadFocus = document.activeElement === searchInput;
-        selectionStart = searchInput.selectionStart || 0;
-        selectionEnd = searchInput.selectionEnd || 0;
-    }
-
-    const savedListScrollTop = availableActorsContainer.scrollTop;
-
-    // 사용 가능한 액터 영역만 재렌더링
-    availableActorsContainer.innerHTML = this._createAvailableActorsContent(searchTerm);
-    availableActorsContainer.scrollTop = savedListScrollTop;
-
-    this._setupActorGridListPanelEvents();
-    
-    // 검색 입력 필드의 포커스와 선택 범위 복원
-    if (searchInput && hadFocus) {
-        const newSearchInput = this._actorGridWindow.querySelector('.lichsoma-actor-search');
-        if (newSearchInput) {
-            newSearchInput.focus();
-            // 선택 범위 복원 (비동기로 처리하여 렌더링 완료 후 실행)
-            setTimeout(() => {
-                if (newSearchInput.setSelectionRange) {
-                    newSearchInput.setSelectionRange(selectionStart, selectionEnd);
-                }
-            }, 0);
-        }
-    }
-};
+SpeakerSelector._handleActorSearch = function(...args) { return actorGridController._handleActorSearch(...args); };
 
 // 특정 액터의 드롭다운 옵션만 업데이트 (감정 이름 표시용)
-SpeakerSelector._updateActorOptionInDropdown = function(actorId) {
-    const selector = this._getSpeakerSelectorElement();
-    if (!selector) {
-        return;
-    }
-    
-    const dropdown = selector.querySelector('.speaker-dropdown');
-    if (!dropdown) {
-        return;
-    }
-    
-    // 액터 정보 가져오기
-    const actor = game.actors.get(actorId);
-    if (!actor) {
-        return;
-    }
-    
-    // 저장된 감정 정보 가져오기
-    const savedEmotion = ActorEmotions.getSavedEmotion(actorId);
-    const displayName = savedEmotion
-        ? `${actor.name}(${savedEmotion.emotionName})`
-        : actor.name;
-    
-    // 등록된 액터 옵션 업데이트 (actor:actorId)
-    const registeredActorOption = dropdown.querySelector(`option[value="actor:${actorId}"]`);
-    if (registeredActorOption) {
-        registeredActorOption.textContent = displayName;
-    }
-    
-    // 할당된 캐릭터 옵션 업데이트 (character)
-    if (game.user.character) {
-        const character = game.user.character instanceof Actor 
-            ? game.user.character 
-            : game.actors.get(game.user.character);
-        
-        if (character && character.id === actorId) {
-            const characterOption = dropdown.querySelector('option[value="character"]');
-            if (characterOption) {
-                characterOption.textContent = displayName;
-            }
-        }
-    }
-    
-    // 현재 선택된 스피커가 이 액터인 경우 감정 버튼 상태 업데이트
-    const currentValue = dropdown.value;
-    let shouldUpdateButton = false;
-    
-    if (currentValue === `actor:${actorId}`) {
-        shouldUpdateButton = true;
-    } else if (currentValue === 'character' && game.user.character) {
-        const character = game.user.character instanceof Actor 
-            ? game.user.character 
-            : game.actors.get(game.user.character);
-        if (character && character.id === actorId) {
-            shouldUpdateButton = true;
-        }
-    }
-    
-    if (shouldUpdateButton) {
-        const emotionBtn = selector.querySelector('.emotion-btn');
-        if (emotionBtn) {
-            if (savedEmotion) {
-                emotionBtn.classList.add('active');
-            } else {
-                emotionBtn.classList.remove('active');
-            }
-        }
-    }
-};
+SpeakerSelector._updateActorOptionInDropdown = function(...args) { return actorGridController._updateActorOptionInDropdown(...args); };
 
-SpeakerSelector._updateSpeakerDropdown = function() {
-    const selector = this._getSpeakerSelectorElement();
-    if (selector) {
-        // 현재 선택된 값 저장
-        const currentValue = selector.querySelector('.speaker-dropdown')?.value || this._selectedSpeaker;
-        this._renderSpeakerSelector(document);
-        // 선택 값 복원 및 감정 버튼 상태 복원
-        setTimeout(() => {
-            const newSelector = this._getSpeakerSelectorElement();
-            if (newSelector && currentValue) {
-                const dropdown = newSelector.querySelector('.speaker-dropdown');
-                if (dropdown) {
-                    dropdown.value = currentValue;
-                    
-                    // 감정 버튼 상태 복원
-                    let actorId = null;
-                    if (currentValue && currentValue !== 'ooc' && currentValue !== 'character') {
-                        if (currentValue.startsWith('actor:')) {
-                            actorId = currentValue.replace('actor:', '');
-                        } else if (currentValue.startsWith('character:')) {
-                            actorId = currentValue.replace('character:', '');
-                        }
-                    } else if (currentValue === 'character' && game.user.character) {
-                        actorId = game.user.character instanceof Actor ? game.user.character.id : game.user.character;
-                    }
-                    
-                    if (actorId) {
-                        const hasEmotion = ActorEmotions.restoreEmotionForActor(actorId);
-                        const emotionBtn = newSelector.querySelector('.emotion-btn');
-                        if (emotionBtn) {
-                            if (hasEmotion) {
-                                emotionBtn.classList.add('active');
-                            } else {
-                                emotionBtn.classList.remove('active');
-                            }
-                        }
-                    } else {
-                        const emotionBtn = newSelector.querySelector('.emotion-btn');
-                        if (emotionBtn) {
-                            emotionBtn.classList.remove('active');
-                        }
-                    }
-                }
-            }
-        }, 10);
-    }
-};
+SpeakerSelector._updateSpeakerDropdown = function(...args) { return actorGridController._updateSpeakerDropdown(...args); };
 
-SpeakerSelector._saveActorGridData = function() {
-    try {
-        return game.settings.set('lichsoma-speaker-selector', this.SETTINGS.ACTOR_GRID_ACTORS, [...this._actorGridActors]);
-    } catch (e) {
-        // 액터 격자 데이터 저장 실패 (무시)
-        return null;
-    }
-};
+SpeakerSelector._saveActorGridData = function(...args) { return actorGridController._saveActorGridData(...args); };
 
 // 채팅 폰트 적용 함수
-SpeakerSelector._applyChatFonts = function() {
-    try {
-        if (!game.settings || !game.settings.settings) {
-            setTimeout(() => this._applyChatFonts(), 100);
-            return;
-        }
+SpeakerSelector._applyChatFonts = function(...args) { return speakerFonts._applyChatFonts(...args); };
 
-        document.getElementById('lichsoma-chat-fonts')?.remove();
-
-        const settingKeys = [
-            this.SETTINGS.CHAT_HEADER_WEBFONT_CSS,
-            this.SETTINGS.CHAT_MESSAGE_WEBFONT_CSS,
-            this.SETTINGS.CHAT_DICE_WEBFONT_CSS,
-            this.SETTINGS.NARRATOR_WEBFONT_CSS
-        ];
-        const cssByKey = Object.fromEntries(settingKeys.map(key => [key, this._getWebfontCSS(key)]));
-        const profileByKey = Object.fromEntries(settingKeys.map(key => [key, extractWebfontPresentation(cssByKey[key])]));
-
-        let headerFontSize = 20;
-        let messageFontSize = 15;
-        try {
-            headerFontSize = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.CHAT_HEADER_FONT_SIZE);
-            messageFontSize = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.CHAT_MESSAGE_FONT_SIZE);
-        } catch (_error) {
-            setTimeout(() => this._applyChatFonts(), 100);
-            return;
-        }
-
-        const rawWebfontCSS = [...new Set(Object.values(cssByKey).map(css => css.trim()).filter(Boolean))];
-        const rules = [];
-        const buildDeclarations = (profile, defaults = {}, { includeFamily = true } = {}) => {
-            const declarations = [];
-            if (includeFamily && profile?.family) {
-                declarations.push(`font-family: ${this._quoteFontFamily(profile.family)}, sans-serif`);
-            }
-            const weight = profile?.weight || defaults.weight || '';
-            const style = profile?.style || defaults.style || '';
-            const variationSettings = profile?.variationSettings || '';
-            if (weight) declarations.push(`font-weight: ${weight}`);
-            if (style) declarations.push(`font-style: ${style}`);
-            if (variationSettings) declarations.push(`font-variation-settings: ${variationSettings}`);
-            return declarations;
-        };
-        const addRule = (selector, declarations, { important = true } = {}) => {
-            if (!declarations.length) return;
-            const suffix = important ? ' !important' : '';
-            rules.push(`${selector} { ${declarations.map(value => `${value}${suffix}`).join('; ')}; }`);
-        };
-
-        const headerProfile = profileByKey[this.SETTINGS.CHAT_HEADER_WEBFONT_CSS];
-        const headerDeclarations = buildDeclarations(headerProfile, { weight: '900', style: 'normal' });
-        if (headerFontSize) headerDeclarations.push(`font-size: ${headerFontSize}px`);
-        addRule('.lichsoma-chat-header .message-sender', headerDeclarations);
-
-        const messageProfile = profileByKey[this.SETTINGS.CHAT_MESSAGE_WEBFONT_CSS];
-        const messageDeclarations = buildDeclarations(messageProfile, { weight: '500', style: 'normal' });
-        if (messageFontSize) messageDeclarations.push(`font-size: ${messageFontSize}px`);
-        addRule('.lichsoma-simple-text-payload > .message-content', messageDeclarations);
-
-        addRule(
-            '.dice-roll.lichsoma-core-dice :where(.dice-formula, .dice-total, .dice-tooltip, .dice-flavor)',
-            buildDeclarations(profileByKey[this.SETTINGS.CHAT_DICE_WEBFONT_CSS]),
-            { important: false }
-        );
-
-        addRule(
-            '.lichsoma-narrator-card .narrator-card',
-            buildDeclarations(profileByKey[this.SETTINGS.NARRATOR_WEBFONT_CSS], { weight: '500', style: 'italic' })
-        );
-
-        const style = document.createElement('style');
-        style.id = 'lichsoma-chat-fonts';
-        style.textContent = [
-            ...rawWebfontCSS.map((css, index) => `/* LichSOMA webfont ${index + 1} */\n${css}`),
-            ...rules
-        ].join('\n\n');
-        document.head.appendChild(style);
-    } catch (_error) {
-        // 폰트 CSS 적용 실패는 채팅 렌더링을 중단하지 않는다.
-    }
-};
-
-SpeakerSelector._loadActorGridData = function() {
-    try {
-        const savedData = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.ACTOR_GRID_ACTORS) || [];
-        // null 값은 유지하고, 유효하지 않은 액터 ID만 null로 변환
-        this._actorGridActors = savedData.map(actorId => {
-            if (actorId === null || actorId === undefined) {
-                return null;
-            }
-            const actor = game.actors.get(actorId);
-            return actor !== undefined ? actorId : null;
-        });
-        
-        // 배열 끝부분의 null 값 제거
-        while (this._actorGridActors.length > 0 && this._actorGridActors[this._actorGridActors.length - 1] === null) {
-            this._actorGridActors.pop();
-        }
-        
-        // 유효하지 않은 액터가 있었으면 저장
-        const hasInvalidActors = savedData.some((actorId, index) => {
-            if (actorId === null || actorId === undefined) return false;
-            const actor = game.actors.get(actorId);
-            return actor === undefined;
-        });
-        
-        if (hasInvalidActors) {
-            this._saveActorGridData();
-        }
-        
-        // 스피커 드롭다운 업데이트
-        setTimeout(() => {
-            this._updateSpeakerDropdown();
-        }, 100);
-    } catch (e) {
-        // 액터 격자 데이터 불러오기 실패
-        this._actorGridActors = [];
-    }
-};
-
-/**
- * 스피커 액터 격자 설정 — Foundry ApplicationV2 기반 창
- */
-class LichsomaActorGridSettingApp extends SpeakerSelectorCompat.ApplicationV2 {
-    static DEFAULT_OPTIONS = {
-        id: 'lichsoma-actor-grid-setting',
-        classes: ['lichsoma-actor-grid-setting-app'],
-        tag: 'div',
-        window: {
-            frame: true,
-            positioned: true,
-            title: 'SPEAKERSELECTOR.SpeakerSetting.Dialog.Title',
-            resizable: true,
-            minimizable: false,
-            contentClasses: ['lichsoma-actor-grid-window-content']
-        },
-        position: {
-            width: 720,
-            height: 560
-        }
-    };
-
-    async _prepareContext(options) {
-        return {};
-    }
-
-    async _renderHTML(context, options) {
-        const wrap = document.createElement('div');
-        wrap.className = 'lichsoma-actor-grid-app-inner';
-        wrap.innerHTML = `
-            <div class="lichsoma-actor-grid-container">
-                ${SpeakerSelector._createActorGridContent()}
-                <div class="lichsoma-available-actors-container">
-                    ${SpeakerSelector._createAvailableActorsContent()}
-                </div>
-            </div>
-        `;
-        return wrap;
-    }
-
-    _replaceHTML(result, content, options) {
-        content.replaceChildren(result);
-    }
-
-    async _onFirstRender(context, options) {
-        SpeakerSelector._actorGridWindow = this.element.querySelector('.window-content');
-        SpeakerSelector._actorGridApp = this;
-        SpeakerSelector._setupActorGridEvents();
-    }
-
-    _onClose(options) {
-        SpeakerSelector._saveActorGridData();
-        SpeakerSelector._actorGridApp = null;
-        SpeakerSelector._actorGridWindow = null;
-        setTimeout(() => SpeakerSelector._updateSpeakerDropdown(), 100);
-    }
-}
-
-
-// ===== CSS setting editor classes =====
-
-const ChatLogExportCSSEditor = createCssSettingEditorClass({
-    settingKey: SpeakerSelector.SETTINGS.CHAT_LOG_EXPORT_CUSTOM_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Saved',
-    defaultId: 'lichsoma-chat-log-export-css-editor'
-});
-
-const ChatHeaderWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SpeakerSelector.SETTINGS.CHAT_HEADER_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.ChatHeaderWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.ChatHeaderWebfontCSS.Saved',
-    defaultId: 'lichsoma-chat-header-webfont-css-editor'
-});
-
-const ChatMessageWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SpeakerSelector.SETTINGS.CHAT_MESSAGE_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.ChatMessageWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.ChatMessageWebfontCSS.Saved',
-    defaultId: 'lichsoma-chat-message-webfont-css-editor'
-});
-
-const ChatDiceWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SpeakerSelector.SETTINGS.CHAT_DICE_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.ChatDiceWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.ChatDiceWebfontCSS.Saved',
-    defaultId: 'lichsoma-chat-dice-webfont-css-editor'
-});
-
-const NarratorWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SpeakerSelector.SETTINGS.NARRATOR_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.NarratorWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.NarratorWebfontCSS.Saved',
-    defaultId: 'lichsoma-narrator-webfont-css-editor'
-});
+SpeakerSelector._loadActorGridData = function(...args) { return actorGridController._loadActorGridData(...args); };
 

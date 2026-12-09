@@ -1,0 +1,182 @@
+/* 채팅 로그 내보내기 HTML 스타일 */
+:root {
+  --export-bg-color: #1e1e1e;
+  --export-text-color: #ffffff;
+  --export-border-color: #4a90e2;
+  --export-secondary-text-color: #c9c9c9;
+}
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  margin: 20px;
+  background: var(--export-bg-color);
+}
+
+.chat-outer {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.chat-log {
+  --lichsoma-chat-line-gap: 5px;
+  --lichsoma-chat-message-gap: 0px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.log-title {
+  margin-bottom: 10px;
+  color: var(--export-text-color);
+  font-size: 26px;
+}
+
+.timestamp {
+  color: var(--export-secondary-text-color);
+  font-size: 12px;
+  margin: 0px 0px 10px 0px !important;
+}
+
+/* 머지된 메시지: 포트레잇과 센더 감춤 */
+/* @include shared/merged-portrait.css */
+
+/* @include shared/merged-sender.css */
+
+/* <hr>만 있는 메시지: 머지 여부와 관계없이 헤더 숨김 (포트레잇 없을 때는 .message-header 만 있을 수 있음) */
+.chat-log .chat-message.lichsoma-hr-only .message-header {
+  display: none !important;
+}
+
+.lichsoma-delete-btn {
+  display: none !important;
+}
+
+:is(.lichsoma-plain-message, .lichsoma-narrator-card, .lichsoma-export-fallback) > .message-content {
+  color: var(--export-text-color);
+  font-size: 15px;
+  line-height: calc(1em + var(--lichsoma-chat-line-gap)) !important;
+}
+
+:where(.lichsoma-simple-text-payload > .message-content),
+.dice-roll.lichsoma-core-dice :where(.dice-formula, .dice-total, .dice-tooltip, .dice-flavor) {
+  color: var(--export-text-color);
+}
+
+:is(.lichsoma-plain-message, .lichsoma-narrator-card, .lichsoma-export-fallback) > .message-content p {
+  margin: 0;
+  line-height: inherit;
+}
+
+:is(.lichsoma-plain-message, .lichsoma-narrator-card, .lichsoma-export-fallback) > .message-content img {
+  width: 100%;
+  padding: 4px 0;
+  height: auto;
+}
+
+.lichsoma-chat-header {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 0px;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 0px;
+  font-size: 24px;
+  margin-top: 6px;
+  margin-bottom: 0px;
+  color: var(--export-text-color);
+}
+
+.lichsoma-chat-portrait-container {
+  flex: 0 0 36px;
+  height: 36px;
+  width: 36px;
+  max-height: 36px;
+  max-width: 36px;
+  aspect-ratio: 1 / 1;
+  margin-top:4px;
+  margin-bottom: 2px;
+  background: rgba(115, 115, 115, 0.25);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.lichsoma-chat-portrait {
+/* @include shared/portrait-image.css */
+}
+
+/* 프로토타입 토큰 Chat Portrait(앵커·스케일) — 채팅 UI와 동일, HTML 내보내기용 */
+/* @include shared/token-portrait.css */
+
+.lichsoma-chat-header .message-sender {
+  height: 36px;
+  line-height: 36px;
+  margin-top: 2px;
+  margin-bottom: 0;
+  color: var(--export-text-color);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.1)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.1)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.1));
+}
+
+.lichsoma-chat-header .flavor-text {
+  flex-basis: 100%;
+  width: 100%;
+  font-size: 14px;
+  font-weight: normal;
+  margin-top: 0px;
+  color: #ffffff;
+}
+
+
+/* @include shared/ruby.css */
+
+/* @include shared/ruby-text.css */
+
+/* Foundry 기본 주사위 fallback — 시스템 카드에는 적용하지 않음 */
+.lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice {
+  display: flex;
+  flex-direction: column;
+  max-width: 400px;
+  margin: 5px 0;
+}
+
+.lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice :is(.dice-formula, .dice-total) {
+  background: rgba(115, 115, 115, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 4px;
+  text-align: center;
+  color: var(--export-text-color);
+  font-weight: bold;
+}
+
+.lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice .dice-formula {
+  font-size: 14px;
+}
+
+.lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice .dice-total {
+  border-top: none;
+  font-size: 18px;
+  line-height: 24px;
+  margin: 0;
+}
+
+
+/* LichSOMA exported chat spacing normalization
+   Keep merged-message spacing equal to normal wrapped-line spacing. */
+.chat-log .chat-message {
+  margin: 0 3px var(--lichsoma-chat-message-gap) !important;
+}
+
+.chat-log .chat-message.lichsoma-merged {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.chat-log .chat-message.lichsoma-merged .lichsoma-chat-header:not(:has(.flavor-text)),
+.chat-log .chat-message.lichsoma-merged .message-header:not(:has(.flavor-text)) {
+  display: none !important;
+}
+

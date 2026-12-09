@@ -1,0 +1,6 @@
+.lichsoma-ruby {
+    white-space: nowrap;
+    ruby-position: over;
+    ruby-merge: separate;
+    ruby-align: center;
+}

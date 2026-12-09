@@ -1,0 +1,4 @@
+body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
+:is(.message-sender, .message-metadata) {
+    display: none !important;
+}

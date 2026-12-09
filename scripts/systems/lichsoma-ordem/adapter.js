@@ -17,11 +17,11 @@ function presentationAPI() {
 }
 
 /** Rendered, permitted content only. Never resolve source documents or copy flags. */
-export function prepareOrdemPresentation({message, element}) {
+export function prepareOrdemPresentation({message, element}, {exporting=false}={}) {
     if (!element || message?.isContentVisible === false || message?.flags?.core?.external) return false;
     const api = presentationAPI();
     if (!api || !api.isNativeChatPayload(message, element)) return false;
-    if (!api.decorateChatPresentation(message, element)) return false;
+    if (!api.decorateChatPresentation(message, element, {exporting})) return false;
     element.classList.add(MESSAGE_CLASS);
     const content = element.querySelector(':scope > .message-content');
     content?.classList.add(LICHSOMA_SYSTEM_PAYLOAD_CLASS);
@@ -55,7 +55,7 @@ export function initializeSystemAdapter() {
     initializeOrdemFonts();
     registerChatSystemModule(SYSTEM_ID, {
         prepareLivePresentation: prepareOrdemPresentation,
-        prepareExportPresentation: prepareOrdemPresentation,
+        prepareExportPresentation: context => prepareOrdemPresentation(context, {exporting:true}),
         exportBodyClasses: () => [`system-${SYSTEM_ID}`]
     });
     Hooks.on(`${SYSTEM_ID}.renderChatMessage`, (message, html) => {

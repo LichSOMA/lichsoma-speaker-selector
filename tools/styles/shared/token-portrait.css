@@ -1,0 +1,10 @@
+.lichsoma-chat-portrait-container .lichsoma-chat-portrait.lichsoma-chat-portrait--token-framed {
+    height: auto;
+    width: auto;
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center;
+    transform-origin: var(--lichsoma-cp-anchor-x, 50%) var(--lichsoma-cp-anchor-y, 50%);
+    transform: scale(var(--lichsoma-cp-scale, 1));
+}

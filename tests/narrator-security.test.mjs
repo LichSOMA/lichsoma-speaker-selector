@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {createNarratorController} from '../scripts/lichsoma-narrator-controller.js';
 
 const read = name => readFileSync(new URL(`../scripts/${name}`, import.meta.url), 'utf8');
 const policy = await import(`data:text/javascript;base64,${Buffer.from(read('lichsoma-narrator-policy.js')).toString('base64')}`);
@@ -40,19 +41,18 @@ function domStub() {
     } }) };
 }
 
-test('synchronization uses completed documents; socket payloads cannot trigger narration', () => {
+test('synchronization uses completed documents; socket payloads cannot trigger narration', t => {
     const hooks = new Map(), effects = [], socketHandlers = [];
-    const start = selectorSource.indexOf('static _setupNarratorSynchronization() {');
-    const end = selectorSource.indexOf('// 사용자에게 보이는 문자 단위', start);
-    assert.ok(start >= 0 && end > start);
-    const method = selectorSource.slice(start, end).trim().replace('static ', '');
-    const host = { _updateNarratorLine: active => effects.push(active),
-        _startNarratorTyping: text => effects.push(text) };
-    vm.runInNewContext(`({${method}})._setupNarratorSynchronization.call(host)`, {
-        ...policy, host, game: { users }, document: domStub(),
-        Hooks: { on: (name, callback) => hooks.set(name, callback) },
-        registerSocketHandler: (...args) => socketHandlers.push(args)
-    });
+    const original={game:globalThis.game,document:globalThis.document,Hooks:globalThis.Hooks};
+    t.after(()=>Object.assign(globalThis,original));
+    globalThis.game = {users,socket:{on:(...args)=>socketHandlers.push(args)}}; globalThis.document = domStub();
+    globalThis.Hooks = {on:(name,callback)=>hooks.set(name,callback)};
+    const controller=createNarratorController({});
+    controller._updateNarratorLine=active=>effects.push(active);
+    controller._startNarratorTyping=text=>effects.push(text);
+    controller._setupNarratorSynchronization();
+    controller._setupNarratorSynchronization();
+    assert.equal(hooks.size,2);
     assert.deepEqual(socketHandlers, []);
     hooks.get('createChatMessage')(message(), {}, 'gm');
     assert.deepEqual(effects, ['Public text']);

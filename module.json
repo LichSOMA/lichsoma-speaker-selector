@@ -2,7 +2,7 @@
   "id": "lichsoma-speaker-selector",
   "title": "LichSOMA's Speaker Selector",
   "description": "A Module that provide chat header customization, token-independent speaker selection, and chat log html extraction.",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -38,8 +38,7 @@
     "styles/lichsoma-chat-resizer.css",
     "styles/lichsoma-chat-theme.css",
     "styles/lichsoma-chat-surfaces.css",
-    "styles/lichsoma-chat-editor.css",
-    "styles/systems/dx3rd/light-cards.css"
+    "styles/lichsoma-chat-editor.css"
   ],
   "languages": [
     {
@@ -75,7 +74,7 @@
   "socket": true,
   "url": "https://github.com/LichSOMA/lichsoma-speaker-selector",
   "manifest": "https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest/download/module.json",
-  "download": "https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.2.1/lichsoma-speaker-selector.zip",
+  "download": "https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.2.2/lichsoma-speaker-selector.zip",
   "license": "https://github.com/LichSOMA/lichsoma-speaker-selector/blob/main/LICENSE.md",
   "readme": "https://github.com/LichSOMA/lichsoma-speaker-selector/blob/main/README.md"
 }

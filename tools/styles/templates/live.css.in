@@ -1,0 +1,217 @@
+/* @include compatibility/foundry-shell.css */
+
+/* Structured system payloads own their layout, including body spacing. */
+.chat-message > .message-content:not(.lichsoma-system-payload) {
+    padding: 0;
+}
+
+:is(.lichsoma-plain-message, .lichsoma-narrator-card) .message-content {
+    color: #ffffff;
+    font-weight: 500;
+    font-style: normal;
+    line-height: calc(1em + var(--lichsoma-chat-line-gap, 5px)) !important;
+    padding: 0 !important;
+    background: none !important;
+}
+
+:where(.lichsoma-simple-text-payload > .message-content),
+.dice-roll.lichsoma-core-dice :where(.dice-formula, .dice-total, .dice-tooltip, .dice-flavor) {
+    color: #ffffff;
+}
+
+.lichsoma-chat-header .message-sender {
+    align-self: center !important;
+    font-weight: 900;
+    font-style: normal;
+    margin-top: 4px !important;
+    margin-bottom: 2px !important;
+    text-overflow: ellipsis !important;
+    color: #ffffff;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.1)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.1)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.1)) !important;
+}
+
+/* 삭제 버튼 스타일 */
+.chat-message .lichsoma-delete-btn {
+    position: absolute;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    color: #ffffff;
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, color 0.2s ease;
+    z-index: 10;
+    cursor: pointer;
+    pointer-events: none;
+}
+
+.chat-message:hover .lichsoma-delete-btn {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.chat-message .lichsoma-delete-btn:hover {
+    color: var(--lichsoma-delete-hover-color, #ff3b30);
+}
+
+/* Delete-hover marks only the body text, including rich text.
+ * No outline: the red text is the deletion target indicator in every theme. */
+body :is(#chat-log, .chat-log, .chat-scroll, .chat-popout)
+.chat-message:has(:is(.lichsoma-delete-btn, .message-delete, [data-action="deleteMessage"]):is(:hover, :focus-visible))
+:is(.message-content, .message-content *, .lichsoma-delete-btn, .lichsoma-delete-btn *) {
+    color: var(--lichsoma-delete-hover-color, #ff3b30) !important;
+}
+
+.chat-message .lichsoma-delete-btn i {
+    font-size: 12px;
+}
+
+
+/* 채팅 헤더 스타일 */
+.lichsoma-chat-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 0px;
+    font-size: 20px;
+    letter-spacing: 0;
+    margin: 0px;
+    padding: 0 !important;
+    background: none;
+}
+
+/* 포트레잇 컨테이너 스타일 — D&D 5e 네이티브 아바타에는 적용하지 않음 */
+.lichsoma-chat-portrait-container {
+    flex: 0 0 var(--portrait-size, 36px);
+    cursor: pointer;
+    height: var(--portrait-size, 36px);
+    width: var(--portrait-size, 36px);
+    max-height: var(--portrait-size, 36px);
+    max-width: var(--portrait-size, 36px);
+    aspect-ratio: 1 / 1;
+    margin-top: 4px;
+    margin-bottom: 2px;
+    background: rgba(115, 115, 115, 0.25);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+/*
+ * 일반 포트레잇은 항상 컨테이너 높이에 맞추고 원본 비율을 유지한다.
+ * 세로형 이미지는 좌우 여백을 남기고, 가로형 이미지는 좌우 초과분을 중앙에서 자른다.
+ */
+.lichsoma-chat-portrait-container .lichsoma-chat-portrait {
+/* @include shared/portrait-image.css */
+}
+
+/* 프로토타입 토큰 Chat Portrait 설정 — 프리뷰와 동일(앵커·스케일) */
+/* @include shared/token-portrait.css */
+
+.lichsoma-chat-header .flavor-text {
+    margin-top: 0px;
+    color: rgb(255, 255, 255, 0.75);
+}
+
+/* 머지된 메시지: 포트레잇과 센더 감춤 */
+/* @include shared/merged-portrait.css */
+
+/* @include shared/merged-sender.css */
+
+/* <hr> 뿐인 메시지: 헤더 감춤 */
+.chat-log .chat-message.lichsoma-hr-only .lichsoma-chat-header {
+    display: none !important;
+}
+
+/* narrator-card 메시지: 헤더 감춤 */
+.lichsoma-narrator-card > :is(.lichsoma-chat-header, .message-header) {
+    display: none !important;
+}
+
+/* narrator-card 스타일 */
+.lichsoma-narrator-card .narrator-card {
+    font-weight: 500;
+    font-style: italic;
+    text-align: center;
+}
+
+/* 루비 문자 스타일 */
+/* @include shared/ruby.css */
+
+/* @include shared/ruby-text.css */
+
+
+:is(.lichsoma-plain-message, .lichsoma-narrator-card) .message-content img {
+    padding: 4px 0;
+}
+
+/* Foundry VTT 13 <hr> 스타일 제거 */
+:is(.lichsoma-plain-message, .lichsoma-narrator-card) .message-content hr {
+    background: none !important;
+    border-top: 1px solid currentColor !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    height: 1px !important;
+    width: 100% !important;
+    color: rgb(255, 255, 255, 0.5) !important;
+    margin: 0.2em 0 !important;
+    padding: 0 !important;
+}
+
+/* 모듈 헤더 내부의 네이티브 보조 요소 감춤 */
+.lichsoma-chat-header .portrait.token {
+    display: none !important;
+}
+
+.lichsoma-chat-header .user {
+    display: none !important;
+}
+
+
+
+/* LichSOMA chat spacing normalization
+   Keep merged-message spacing equal to normal wrapped-line spacing.
+   Do not tune this with negative message margins: font-size changes make fixed negative margins drift. */
+.chat-scroll {
+    --lichsoma-chat-line-gap: 5px;
+    --lichsoma-chat-message-gap: 0px;
+}
+
+.chat-scroll .chat-message {
+    /* Preserve the 6px total gutter while centering chat inside its background. */
+    margin: 0 3px var(--lichsoma-chat-message-gap) !important;
+}
+
+
+:is(.lichsoma-plain-message, .lichsoma-narrator-card) .message-content p {
+    margin: 0 !important;
+    line-height: inherit !important;
+}
+
+.chat-scroll .chat-message.lichsoma-merged {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.chat-scroll .chat-message.lichsoma-merged .lichsoma-chat-header:not(:has(.flavor-text)) {
+    display: none !important;
+}
+
+
+/* Long-session performance: allow off-screen older messages to skip layout and paint.
+   The most recent 12 messages stay fully rendered to avoid visible pop-in near the bottom. */
+.chat-log.lichsoma-chat-content-visibility
+  > .chat-message[data-message-id]:not(:nth-last-child(-n+12)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
+}
+
+/* @include compatibility/foundry13-notifications.css */

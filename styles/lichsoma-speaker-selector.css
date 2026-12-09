@@ -106,7 +106,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: border-color 0.2s, background-color 0.2s;
     position: relative;
     overflow: hidden;
 }
@@ -209,7 +209,7 @@
     border-radius: 4px;
     background: var(--color-bg-tint, #2a2a2a);
     cursor: move;
-    transition: all 0.2s;
+    transition: border-color 0.2s, background-color 0.2s, opacity 0.2s;
 }
 
 .lichsoma-available-actor:hover {
@@ -260,7 +260,7 @@
     border: 1px solid var(--color-border-light-primary, #666);
     border-radius: 4px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: border-color 0.2s, background-color 0.2s;
     user-select: none;
 }
 

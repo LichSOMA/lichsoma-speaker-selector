@@ -4,11 +4,11 @@
 
 ## 배포 버전·설치 안내
 
-- **현재 버전**: 4.2.1
+- **배포 버전**: 4.2.2
 - **Foundry VTT**: 13 / 14 (manifest의 verified: 14)
 - **최신 릴리즈**: [LichSOMA's Speaker Selector Releases](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest)
 - **설치용 manifest**: [module.json](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/latest/download/module.json)
-- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.2.1/lichsoma-speaker-selector.zip)
+- **수동 설치 ZIP**: [lichsoma-speaker-selector.zip](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/download/4.2.2/lichsoma-speaker-selector.zip)
 
 릴리즈 첨부 파일의 `lichsoma-speaker-selector.zip`을 사용하세요. GitHub의 자동 생성 `Source code` 압축 파일과는 구성이 다릅니다. ZIP에는 실행 파일·자원, README와 라이선스를 포함하며, 테스트·개발용 문서와 이전 압축 파일은 포함하지 않습니다. 개발·API 문서는 GitHub 저장소에서 확인할 수 있습니다.
 
@@ -112,6 +112,13 @@ MIT License. 자세한 조건은 [`LICENSE.md`](LICENSE.md)를 참조하세요.
 
 ## 업데이트 내역
 
+### 4.2.2
+
+- 실화면과 HTML 로그의 초상화·루비·메시지 병합 스타일을 공통 원본으로 관리합니다.
+- DX3rd 전용 스타일을 해당 시스템에서만 불러오며 스타일 로딩 순서와 중복 처리를 보완했습니다.
+- 전환 속성을 명시해 크기·폰트 변경 시 불필요한 애니메이션을 줄였습니다.
+- 설정·글꼴·액터 격자·나레이터의 내부 역할을 분리했습니다. 기존 설정과 저장 형식, 공개 API는 유지합니다.
+
 ### 4.2.1
 
 - 테마 적용 시 확인창 버튼의 기본·호버·포커스 글자색과 배경 대비를 개선했습니다.
@@ -148,3 +155,11 @@ MIT License. 자세한 조건은 [`LICENSE.md`](LICENSE.md)를 참조하세요.
 - 채팅 렌더링·메시지 처리·HTML 로그 출력 구조를 정리하고 성능을 개선했습니다.
 - 전체 채팅 로그 삭제 전 HTML 백업을 추가하고, D&D 5e·DX3rd·LANCER의 표시와 내보내기를 보완했습니다.
 - 웹폰트·나레이터·메시지 편집 동작을 개선하고 영어·일본어 UI를 추가했습니다.
+
+## CSS 개발 원본
+
+실화면·저장 HTML의 공통 스타일은 `tools/styles/`에서 관리합니다. 수정 후 `node tools/build-styles.mjs`, 검사 시 `node tools/build-styles.mjs --check`를 실행하세요. 생성 파일은 기존 주소의 독립 CSS이며 HTML 출력 시 추가 파일을 요청하지 않습니다. DX3rd 전용 스타일은 DX3rd에서만 로딩합니다.
+
+## 내부 역할 분리 (4.2.2)
+
+설정·글꼴, 액터 격자, 나레이터 표시를 독립 담당 코드로 나눴습니다. 기존 SpeakerSelector 클래스, 공개 API와 함수 경로는 그대로 유지합니다. 격자·나레이터의 메모리 상태는 각각의 담당 코드가 관리하며, 채팅 메시지 생성·권한 처리는 기존 진입 코드에 남습니다. 설정 키·범위와 저장 형식이 같으므로 이번 변경을 위한 데이터 마이그레이션은 없습니다.
