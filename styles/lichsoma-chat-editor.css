@@ -4,6 +4,7 @@ body.lichsoma-speaker-theme-dark-simple {
     --speaker-editing-message-color: #ffd700;
     --speaker-editor-text: #e8e5df;
     --speaker-editor-muted: #aba398;
+    --speaker-editor-placeholder: #9b939f;
     --speaker-editor-border: #45424c;
     --speaker-editor-focus: #b59b76;
     --speaker-editor-hover: #302b36;
@@ -13,10 +14,11 @@ body.lichsoma-speaker-theme-dark-simple {
 body.lichsoma-speaker-theme-simple-light {
     --speaker-editor-bg: rgba(217, 220, 225, 0.75);
     --speaker-editing-message-color: #795517;
-    --speaker-editor-text: var(--speaker-light-text);
+    --speaker-editor-text: #171b24;
     /* The composer fill is translucent over the canvas; hints need a deeper
      * gray than labels on the opaque sidebar/window surface. */
     --speaker-editor-muted: #48515e;
+    --speaker-editor-placeholder: #4f5266;
     --speaker-editor-border: var(--speaker-light-border);
     --speaker-editor-focus: #526d8c;
     --speaker-editor-hover: var(--speaker-light-hover);
@@ -28,6 +30,7 @@ body.lichsoma-speaker-theme-retro-terminal {
     --speaker-editing-message-color: #e3c777;
     --speaker-editor-text: var(--speaker-terminal-fg);
     --speaker-editor-muted: var(--speaker-terminal-muted);
+    --speaker-editor-placeholder: #5b9f83;
     --speaker-editor-border: var(--speaker-terminal-border);
     --speaker-editor-focus: var(--speaker-terminal-fg);
     --speaker-editor-hover: var(--speaker-terminal-control-hover);
@@ -38,8 +41,9 @@ body.lichsoma-speaker-theme-retro-terminal {
 body.lichsoma-speaker-theme-terminal-red {
     --speaker-editor-bg: var(--speaker-terminal-control-bg);
     --speaker-editing-message-color: #e3c777;
-    --speaker-editor-text: var(--speaker-terminal-fg);
+    --speaker-editor-text: #ffb8b8;
     --speaker-editor-muted: var(--speaker-terminal-muted);
+    --speaker-editor-placeholder: #c57878;
     --speaker-editor-border: var(--speaker-terminal-border);
     --speaker-editor-focus: var(--speaker-terminal-fg);
     --speaker-editor-hover: var(--speaker-terminal-control-hover);
@@ -57,7 +61,7 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
     --input-text-color: var(--speaker-editor-text);
     --input-border-color: var(--speaker-editor-border);
     --input-focus-outline-color: var(--speaker-editor-focus);
-    --input-placeholder-color: var(--speaker-editor-muted);
+    --input-placeholder-color: var(--speaker-editor-placeholder);
     --color-text-primary: var(--speaker-editor-text);
     --color-text-secondary: var(--speaker-editor-muted);
     --speaker-editor-padding: 8px;
@@ -110,7 +114,7 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
 :is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input)::placeholder,
 body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
 :is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) [data-placeholder]::before {
-    color: var(--speaker-editor-muted);
+    color: var(--speaker-editor-placeholder);
     opacity: 1;
 }
 body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
