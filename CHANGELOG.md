@@ -2,6 +2,8 @@
 
 ## 4.2.3
 
+- Distinguish placeholder text from entered values with dedicated palette colors.
+
 - Improve themed form text, focus indicators, placeholders and select menu contrast.
 
 ## 4.2.2
