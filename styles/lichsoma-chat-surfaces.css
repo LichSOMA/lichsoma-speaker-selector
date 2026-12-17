@@ -4,6 +4,7 @@ body.lichsoma-speaker-theme-dark-simple {
     --speaker-surface-bg: rgba(11, 10, 19, 0.9);
     --speaker-surface-header: rgba(11, 10, 19, 0.98);
     --speaker-surface-control: #29252e;
+    --speaker-surface-option: #29252e;
     --speaker-surface-text: #e8e5df;
     --speaker-surface-muted: #aba398;
     --speaker-surface-border: #45424c;
@@ -16,6 +17,7 @@ body.lichsoma-speaker-theme-simple-light {
     --speaker-surface-bg: rgba(205, 209, 214, 0.95);
     --speaker-surface-header: var(--speaker-light-control);
     --speaker-surface-control: var(--speaker-light-control);
+    --speaker-surface-option: var(--speaker-light-control);
     --speaker-surface-text: var(--speaker-light-text);
     --speaker-surface-muted: var(--speaker-light-muted);
     --speaker-surface-border: var(--speaker-light-border);
@@ -27,6 +29,7 @@ body.lichsoma-speaker-theme-retro-terminal {
     --speaker-surface-bg: var(--speaker-terminal-window-bg);
     --speaker-surface-header: rgb(var(--speaker-terminal-header-rgb, 5 16 13) / 0.95);
     --speaker-surface-control: var(--speaker-terminal-control-bg);
+    --speaker-surface-option: var(--speaker-terminal-panel);
     --speaker-surface-text: var(--speaker-terminal-fg);
     --speaker-surface-muted: var(--speaker-terminal-muted);
     --speaker-surface-border: var(--speaker-terminal-border);
@@ -38,6 +41,7 @@ body.lichsoma-speaker-theme-terminal-red {
     --speaker-surface-bg: var(--speaker-terminal-window-bg);
     --speaker-surface-header: rgba(22, 8, 8, 0.95);
     --speaker-surface-control: var(--speaker-terminal-control-bg);
+    --speaker-surface-option: var(--speaker-terminal-panel);
     --speaker-surface-text: var(--speaker-terminal-fg);
     --speaker-surface-muted: var(--speaker-terminal-muted);
     --speaker-surface-border: var(--speaker-terminal-border);
@@ -87,6 +91,33 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
     & > .window-content {
         /* Core V14 content is already transparent; preserve module content art. */
         color: var(--speaker-surface-text);
+    }
+
+    /* Document creation and other core dialogs keep their native form markup.
+     * Core theme classes reset tokens on each field (including :focus), so
+     * window text alone cannot keep entered text, placeholders or menus legible. */
+    & :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="hidden"], [type="button"], [type="submit"], [type="reset"]), select, textarea):not(:where(.sheet, .sheet *, .ordem-dialog, .ordem-dialog *)) {
+        --input-background-color: var(--speaker-surface-control);
+        --input-text-color: var(--speaker-surface-text);
+        --input-focus-text-color: var(--speaker-surface-text);
+        --input-placeholder-color: color-mix(in srgb, var(--speaker-surface-muted) 75%, var(--speaker-surface-text));
+        --input-border-color: var(--speaker-surface-border);
+        --input-focus-outline-color: var(--speaker-surface-accent);
+        --color-select-option-bg: var(--speaker-surface-option);
+        color: var(--speaker-surface-text);
+        caret-color: var(--speaker-surface-text);
+        color-scheme: var(--speaker-surface-scheme);
+
+        &::placeholder {
+            color: var(--input-placeholder-color);
+            opacity: 1;
+        }
+        & :is(option, optgroup) {
+            background: var(--speaker-surface-option);
+            color: var(--speaker-surface-text);
+            &:disabled { color: var(--speaker-surface-muted); }
+        }
+        &:disabled { color: var(--speaker-surface-muted); }
     }
 
     /* Core light/dark skins declare button tokens on each control. Recoloring
@@ -156,8 +187,10 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
         --input-background-color: var(--speaker-surface-control);
         --input-text-color: var(--speaker-surface-text);
         --input-focus-text-color: var(--speaker-surface-text);
+        --input-placeholder-color: color-mix(in srgb, var(--speaker-surface-muted) 75%, var(--speaker-surface-text));
         --input-border-color: var(--speaker-surface-border);
-        --color-select-option-bg: var(--speaker-surface-control);
+        --input-focus-outline-color: var(--speaker-surface-accent);
+        --color-select-option-bg: var(--speaker-surface-option);
     }
     & > :is(.window-header, .lichsoma-grid-window-header):not(:where(.sheet, .sheet *)) {
         background: var(--speaker-surface-header);
@@ -174,6 +207,16 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
     & :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), select, textarea):not(:where(.sheet, .sheet *)) {
         background-color: var(--speaker-surface-control);
         color: var(--speaker-surface-text);
+        caret-color: var(--speaker-surface-text);
+        &::placeholder {
+            color: var(--input-placeholder-color);
+            opacity: 1;
+        }
+        & :is(option, optgroup) {
+            background: var(--speaker-surface-option);
+            color: var(--speaker-surface-text);
+            &:disabled { color: var(--speaker-surface-muted); }
+        }
     }
 }
 

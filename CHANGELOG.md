@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.3
+
+- Improve themed form text, focus indicators, placeholders and select menu contrast.
+
 ## 4.2.2
 
 - Share portrait, ruby and merged-message style sources between live chat and standalone HTML logs.

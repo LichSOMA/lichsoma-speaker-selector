@@ -14,7 +14,9 @@ body.lichsoma-speaker-theme-simple-light {
     --speaker-editor-bg: rgba(217, 220, 225, 0.75);
     --speaker-editing-message-color: #795517;
     --speaker-editor-text: var(--speaker-light-text);
-    --speaker-editor-muted: var(--speaker-light-muted);
+    /* The composer fill is translucent over the canvas; hints need a deeper
+     * gray than labels on the opaque sidebar/window surface. */
+    --speaker-editor-muted: #48515e;
     --speaker-editor-border: var(--speaker-light-border);
     --speaker-editor-focus: #526d8c;
     --speaker-editor-hover: var(--speaker-light-hover);
