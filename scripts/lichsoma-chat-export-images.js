@@ -282,3 +282,22 @@ export function buildExportImageRestoreScript(failureText) {
     const text = JSON.stringify(String(failureText)).replace(/</g, '\\u003c');
     return `(${restoreExportImages.toString()})(${text});`;
 }
+
+// Only resolve local package artwork in extension styles. Leave fonts, user CSS
+// and remote URLs alone. Reuse the same size and MIME checks as message images.
+export async function embedChatStyleImages(css, baseUrl, failures) {
+    const pattern = /url\(\s*(["']?)([^"'\s()]+?\.(?:svg|webp|png|jpe?g|gif|avif))\1\s*\)/gi;
+    const replacements = new Map();
+    for (const [, , src] of css.matchAll(pattern)) {
+        if (replacements.has(src)) continue;
+        const url = new URL(normalizeExportImageUrl(src, baseUrl) || baseUrl);
+        if (url.origin !== new URL(baseUrl).origin || !/\/(?:(?:modules|systems)\/[\w-]+|icons|ui)\//.test(url.pathname)) continue;
+        const result = await imageToExportRecord(url.href, baseUrl);
+        if (result.dataUrl) replacements.set(src, 'url("' + result.dataUrl + '")');
+        else {
+            replacements.set(src, null);
+            failures.set(url.href, result.reason);
+        }
+    }
+    return css.replace(pattern, (original, quote, src) => replacements.get(src) ?? original);
+}

@@ -10,7 +10,7 @@ export function isDnd5eSystem() {
 export function isDnd5eMessageElement(messageElement) {
     if (!isDnd5eSystem() || !messageElement) return false;
 
-    const header = messageElement.querySelector?.('.message-header');
+    const header = messageElement.querySelector?.(':scope > .message-header');
     if (!header) return false;
 
     return messageElement.classList.contains('dnd5e2')
@@ -68,7 +68,7 @@ export function ensureDnd5eNameStacked(messageElement, {
 } = {}) {
     if (!isDnd5eMessageElement(messageElement)) return null;
 
-    const header = messageElement.querySelector('.message-header');
+    const header = messageElement.querySelector(':scope > .message-header');
     const sender = header?.querySelector('.message-sender');
     if (!sender) return null;
 
@@ -110,6 +110,8 @@ export function ensureDnd5eNameStacked(messageElement, {
         subtitle.textContent = subtitleFallback || NBSP;
     }
 
+    title.dataset.lichsomaFont ??= 'header';
+    if (subtitle) subtitle.dataset.lichsomaFont ??= 'body';
     return { header, sender, nameStacked, title, subtitle };
 }
 

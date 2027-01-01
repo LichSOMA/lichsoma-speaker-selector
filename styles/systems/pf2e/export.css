@@ -7,12 +7,21 @@
 
 body.lichsoma-chat-log-export.system-pf2e
 .chat-message > .message-content.lichsoma-system-payload {
-    background-color: var(--color-light-1, rgba(245, 242, 234, 0.96));
+    color: var(--export-text-color);
+    background-color: color-mix(in srgb, var(--export-bg-color) 94%, var(--export-text-color));
+    padding: 0.4rem;
+    border-radius: 4px;
 }
 
-body.lichsoma-chat-log-export.system-pf2e.theme-dark
-.chat-message > .message-content.lichsoma-system-payload {
-    background-color: var(--color-cool-5-90, rgba(30, 32, 38, 0.96));
+body.system-pf2e .chat-message .action-glyph {
+    font-family: "Pathfinder2eActions", sans-serif;
+    font-weight: normal;
+    letter-spacing: normal;
+}
+
+body.system-pf2e .chat-message .action-glyph.lss-text-action {
+    font: inherit;
+    white-space: nowrap;
 }
 
 /* PF2e chat templates still use Foundry's flex utility classes. Standalone HTML
@@ -38,4 +47,13 @@ body.lichsoma-chat-log-export.system-pf2e .chat-log > .chat-message {
     box-shadow: none !important;
     outline: none !important;
     background: none !important;
+}
+
+/* Reset the browser h4 block margins on PF2e check totals only. */
+body.lichsoma-chat-log-export.system-pf2e .message-content > .dice-roll[data-tooltip-class="pf2e"]
+    > .dice-result > h4.dice-total {
+    margin-block: 4px 0;
+    padding-top: 4px;
+    border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    line-height: 1.4;
 }

@@ -342,7 +342,7 @@ export class LichsomaChatDom {
      */
     static getMessageHeader(element) {
         const msg = this.getChatMessageElement(element);
-        return msg?.querySelector?.('.message-header') ?? null;
+        return msg?.querySelector?.(':scope > .message-header') ?? null;
     }
 
     /**
@@ -425,18 +425,13 @@ export class LichsomaChatDom {
      */
     static isOnlyHrMessage(element) {
         const content = this.getMessageContent(element);
-        if (!content) return false;
-
-        const clone = content.cloneNode(true);
-        clone.querySelectorAll('hr').forEach(hr => hr.remove());
-
-        const hasNonTextContent = !!clone.querySelector(
-            'img, video, audio, iframe, embed, object, canvas, picture, svg, source'
-        );
-        if (hasNonTextContent) return false;
-
-        const textOnly = (clone.textContent || '').replace(/\s+/g, '');
-        return textOnly === '';
+        // An empty body is not a separator. Cards, labels and recipient
+        // context must survive even when the only body element is an hr.
+        if (!content?.querySelector('hr') || content.textContent.trim()) return false;
+        if (content.querySelector('*:not(hr,br,p,div,span)')) return false;
+        const header = this.getMessageHeader(element);
+        return !header?.querySelector('.flavor-text,.whisper-to')
+            && !header?.closest('.chat-message.whisper');
     }
 
     /**

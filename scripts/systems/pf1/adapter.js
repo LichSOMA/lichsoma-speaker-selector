@@ -1,3 +1,5 @@
+import {collectCardRules} from '../card-css.js';
+import {markCardRoles} from '../card-roles.js';
 import { registerChatSystemModule } from '../../lichsoma-chat-system-registry.js';
 import { LICHSOMA_SYSTEM_PAYLOAD_CLASS } from '../../lichsoma-chat-payload-classifier.js';
 import { fetchTextAsset } from '../../lichsoma-shared-utils.js';
@@ -6,7 +8,7 @@ const SYSTEM_ID = 'pf1';
 const PF1_SYSTEM_CSS_PATH = 'systems/pf1/pf1.css';
 const PF1_MODULE_EXPORT_CSS_PATH = 'modules/lichsoma-speaker-selector/styles/systems/pf1/export.css';
 
-// PF1 v11.11 puts these semantic classes directly on the rendered ChatMessage root.
+// PF1 v11.11 and v12.1 put these semantic classes directly on the rendered ChatMessage root.
 // `damage-card` and `defense-card` are harmless forward/legacy compatibility signals.
 const PF1_ROOT_PAYLOAD_CLASSES = [
     'basic-check',
@@ -77,6 +79,12 @@ function markPf1SystemPayload(element) {
     if (!isPf1SystemPayload(element, messageContent)) return false;
 
     messageContent.classList.add(LICHSOMA_SYSTEM_PAYLOAD_CLASS);
+    markCardRoles(messageContent, {
+        title: '.item-name,.item-name h3,.card-header h3,.level-up :is(h1,h2,h3),.damage-card > h2,.chat-attack h3:not(.roll-total),.chat-attack .attack-flavor',
+        body: '.chat-card,.card-content,.card-buttons button,.tag,.roll-note',
+        dice: '.dice-roll,.damage-roll,.damage-total,.roll-total,.chat-attack td.roll,.fake-inline-roll',
+        ignore: '.action-glyph,.icon-pf,.pf2-icon'
+    });
     return true;
 }
 
@@ -131,12 +139,7 @@ function isPf1ChatCssText(cssText) {
 }
 
 function filterPf1ChatCssRules(rules) {
-    const parts = [];
-    for (const rule of Array.from(rules || [])) {
-        const cssText = rule?.cssText || '';
-        if (isPf1ChatCssText(cssText)) parts.push(cssText);
-    }
-    return parts.join('\n');
+    return collectCardRules(rules, isPf1ChatCssText);
 }
 
 function filterPf1ChatCssText(css) {

@@ -3,11 +3,16 @@
     "Settings": {
       "Theme": {
         "Name": "テーマ",
-        "Hint": "チャット、サイドバー、設定、シーン操作とSpeaker Selector専用画面の配色とフォントを選びます。一般ウィンドウ・ダイアログは背景とヘッダー・本文の文字コントラストのみ適用し、内部コントロールとフォントは維持します。シート、DX3rd専用画面とTaskbarのファイル選択画面は独自テーマを維持します。指定フォントとユーザー色は保存されます。",
+        "Hint": "チャット、基本UI、連携モジュールに適用します。シートのテーマ、カスタムフォント、ユーザー色は維持されます。",
         "DarkSimple": "シンプルダーク",
         "SimpleLight": "シンプルライト",
         "RetroTerminal": "ターミナルグリーン",
-        "TerminalRed": "ターミナルレッド"
+        "TerminalRed": "ターミナルレッド",
+        "Detective": "ディテクティブ",
+        "Neon": "ネオン",
+        "Gothic": "ゴシックホラー",
+        "Grimoire": "ファンタジー",
+        "SciFi": "オービタル"
       },
       "Dx3rdLightCardPatch": {
         "Name": "DX3rd-FVTT チャットカードのライト補正パッチ",
@@ -43,7 +48,7 @@
       },
       "EnableChatMerge": {
         "Name": "チャットマージを有効化",
-        "Hint": "同じユーザー・同じポートレートの連続したメッセージではヘッダーを非表示にします。"
+        "Hint": "話者、表示名、立ち絵、宛先が同じ連続メッセージは、チャットとHTMLログで話者を一度だけ表示します。"
       },
       "SidebarMinWidth": {
         "Name": "サイドバー最小幅",
@@ -51,37 +56,25 @@
       },
       "ChatHeaderWebfontCSS": {
         "Name": "チャットヘッダー Webフォント CSS",
-        "Hint": "ゲーム内のチャットヘッダーとHTMLチャットログ出力で共通して使用するWebフォントCSSです。最初のfont-familyと、単一のfont-weight、font-style、font-variation-settingsを自動適用します。空欄の場合はFoundryの継承フォントを使用し、既定のウェイトは900です。",
+        "Hint": "チャットとHTMLログの見出しに最初のfont-familyを適用します。空欄時は標準フォントで太さ900です。",
         "EditButton": "ヘッダー Webフォント CSSを編集",
         "Saved": "チャットヘッダーのWebフォントCSSを保存しました。"
       },
-      "Dnd5eTitleWebfontCSS": {
-        "Name": "D&D 5e ヘッダー名 Webフォント CSS",
-        "Hint": "ゲーム内およびHTML出力のD&D 5eチャットヘッダーの名前（title）に適用するWebフォントCSSです。入力したfont-family、font-weight、font-style、font-variation-settingsを優先します。",
-        "EditButton": "D&D 5e 名前 Webフォント CSSを編集",
-        "Saved": "D&D 5eヘッダー名のWebフォントCSSを保存しました。"
-      },
-      "Dnd5eSubtitleWebfontCSS": {
-        "Name": "D&D 5e ヘッダー補助情報 Webフォント CSS",
-        "Hint": "ゲーム内およびHTML出力のD&D 5eチャットヘッダーの補助情報（subtitle）に適用するWebフォントCSSです。入力したfont-family、font-weight、font-style、font-variation-settingsを優先します。",
-        "EditButton": "D&D 5e 補助情報 Webフォント CSSを編集",
-        "Saved": "D&D 5eヘッダー補助情報のWebフォントCSSを保存しました。"
-      },
       "ChatMessageWebfontCSS": {
         "Name": "チャットメッセージ Webフォント CSS",
-        "Hint": "ゲーム内のチャット本文とHTMLチャットログ出力で共通して使用するWebフォントCSSです。最初のfont-familyと、単一のfont-weight、font-style、font-variation-settingsを自動適用します。空欄の場合はFoundryの継承フォントを使用し、既定のウェイトは500です。",
+        "Hint": "チャットとHTMLログの本文に最初のfont-familyを適用します。空欄時は標準フォントで太さ500です。",
         "EditButton": "本文 Webフォント CSSを編集",
         "Saved": "チャットメッセージのWebフォントCSSを保存しました。"
       },
       "ChatDiceWebfontCSS": {
         "Name": "チャットダイス Webフォント CSS",
-        "Hint": "ゲーム内のダイス領域とHTMLチャットログ出力で共通して使用するWebフォントCSSです。入力したfont-family、font-weight、font-style、font-variation-settingsを優先します。",
+        "Hint": "チャットとHTMLログのダイス表示にこのCSSのフォント指定を優先します。",
         "EditButton": "ダイス Webフォント CSSを編集",
         "Saved": "チャットダイスのWebフォントCSSを保存しました。"
       },
       "NarratorWebfontCSS": {
         "Name": "ナレーター Webフォント CSS",
-        "Hint": "ナレーターバーとナレーターチャットカードに適用するWebフォントCSSです。HTML出力にも同じ設定を使用します。空欄の場合はFoundryの継承フォントを使用し、ナレーターバーは900イタリック、ナレーターカードは500イタリックを使用します。",
+        "Hint": "ナレーターのバーとカード、HTMLログに適用します。既定は斜体でバーは太さ900、カードは500です。",
         "EditButton": "ナレーター Webフォント CSSを編集",
         "Saved": "ナレーターのWebフォントCSSを保存しました。"
       },
@@ -103,7 +96,7 @@
       },
       "NarratorTypingSpeed": {
         "Name": "ナレータータイピング速度",
-        "Hint": "ナレーターモードでテキストを1文字ずつ表示する速度を設定します。値が小さいほど速く表示されます。（10ms: 非常に速い、50ms: 標準、200ms: 遅い）"
+        "Hint": "1文字ごとの表示間隔（ミリ秒）です。小さいほど速くなります。"
       },
       "NarratorChatCard": {
         "Name": "ナレーターチャットカード",
@@ -115,7 +108,7 @@
       },
       "ChatLogExportUseBase64": {
         "Name": "画像をBase64で保存",
-        "Hint": "元のファイルサイズが1枚5MiB以下の画像をBase64で埋め込みます。同じ画像は一度だけ保存します。超過・読み込み失敗の画像は元のURLを維持し、通知を表示します。"
+        "Hint": "5MiB以下の画像を1回ずつ埋め込みます。容量超過や読込失敗時は元のURLを残して通知します。"
       },
       "ChatLogExportCustomCSS": {
         "Name": "チャットログ出力カスタムCSS",
@@ -129,7 +122,7 @@
       },
       "ChatLogExportHideTimestamps": {
         "Name": "HTML出力時にチャットのタイムスタンプを非表示",
-        "Hint": "有効にすると、HTMLチャットログで各チャットメッセージのタイムスタンプを非表示にします。ログ自体の出力時刻は常に表示されます。"
+        "Hint": "メッセージの時刻のみ非表示にし、HTMLの出力日時は残します。"
       },
       "ChatUtilsForIC": {
         "Name": "ICモードでトークン未選択時はOOC送信",
@@ -141,11 +134,11 @@
       },
       "ChatLogSaveHtmlOnDelete": {
         "Name": "ログ削除時にHTMLログを保存",
-        "Hint": "有効にすると、チャットログを削除する前に現在のログをHTMLファイルとして保存します。"
+        "Hint": "チャットログを全削除する前にHTMLバックアップのダウンロードをリクエストします。削除を確定する前にファイルが保存されたことを確認してください。"
       },
       "ChatRenderLimit": {
         "Name": "レンダリング済みチャット数を制限",
-        "Hint": "チャットログが下端付近にあるとき、古いチャットDOMを削除して現在レンダリングされているメッセージ数を制限します。実際のチャット文書は削除されません。上へスクロールすると、まずこのモジュールが削除した連続区間を再レンダリングし、それより古い履歴はFoundry VTT標準の履歴ローダーが処理します。",
+        "Hint": "画面に表示する最新メッセージ数です。履歴は削除されず、上にスクロールすると再表示されます。",
         "Choices": {
           "Disabled": "無効",
           "Keep100": "直近100件を保持",
@@ -237,21 +230,29 @@
       "AnchorY": "アンカー Y"
     },
     "ChatLogExport": {
-      "Success": "チャットログHTMLを保存しました。（{count}件）",
+      "Progress": "チャットログを書き出しています",
+      "Preparing": "HTML ファイルを準備しています",
+      "DocumentTitle": "Foundry VTT チャットログ",
+      "Success": "チャットログのHTMLファイルのダウンロードをリクエストしました。（{count}件）",
       "Error": {
         "ExportFailed": "チャットログの保存中にエラーが発生しました。",
+        "RenderOmitted": "メッセージを表示できないため、内容を省略しました。",
         "FlushBackupFailed": "HTMLバックアップを完成できなかったため、チャットログの削除を中止しました。",
         "ImageRestoreFailed": "一部の埋め込み画像を表示できませんでした。"
       },
       "Warning": {
+        "FontFallback": "一部のフォントを埋め込めませんでした。保存したHTMLでは代替フォントが表示される場合があります。",
         "Empty": "保存するチャットメッセージがありません。",
         "CountMismatch": "メッセージ数が一致しません。（{rendered}/{total}件）",
-        "ImagesNotEmbedded": "HTMLは保存しましたが、画像{count}件を埋め込めませんでした（5MiB超過{oversized}件）。該当画像は元のURLを維持しています。"
+        "Integrity": "HTMLのメッセージ一覧または順序が元のログと異なります。（{rendered}/{total}件）",
+        "Omitted": "表示エラーのため、メッセージ{count}件の本文を含めることができません。",
+        "ImagesNotEmbedded": "画像{count}点を埋め込めません。（5 MiB超過は{oversized}点）"
       },
       "Button": {
         "Title": "チャットログをHTML出力",
         "AriaLabel": "チャットログをHTML出力"
-      }
+      },
+      "FlushBackupNotice": "HTMLバックアップのダウンロードをリクエストしました。削除する前に、ファイルが正常に保存されたことを確認してください。"
     },
     "ChatLogArchive": {
       "Button": {
@@ -260,6 +261,9 @@
       "Title": "チャットログアーカイブ",
       "Close": "閉じる",
       "Back": "戻る",
+      "Menu": "アーカイブ",
+      "Reading": "読み込み中",
+      "Rendering": "表示の準備中",
       "Loading": "読み込み中...",
       "NoFiles": "ファイルがありません。",
       "Search": {
@@ -270,6 +274,7 @@
         "Previous": "前へ"
       },
       "Error": {
+        "FileFailed": "ログファイルを開けませんでした。",
         "LoadFailed": "フォルダー内容の読み込みに失敗しました。"
       }
     },
@@ -339,20 +344,59 @@
         "Saved": "OPチャットカードのフォント設定を保存しました。"
       }
     },
-    "LichsomaOrdem": {
-      "Font": {
-        "Header": {
-          "Name": "LichSOMA Ordem — カード見出しフォント",
-          "Edit": "Ordem 見出しフォント設定",
-          "Hint": "lichsoma-ordem のカード名と判定見出し用の個人設定です。.lichsoma-webfont-settings に font-family を指定してください。本文・シート・話者とは独立し、HTMLログにも適用されます。"
-        },
-        "Body": {
-          "Name": "LichSOMA Ordem — カード本文フォント",
-          "Edit": "Ordem 本文フォント設定",
-          "Hint": "説明・タグ・ボタン・結果本文用の個人設定です。見出しとは独立し、HTMLログにも適用されます。ダイス式と合計には既存のチャットダイス用フォント設定を使用します。"
-        },
-        "Saved": "LichSOMA Ordem のカードフォント設定を保存しました。"
-      }
+    "FontEditor": {
+      "script": "文字種",
+      "custom": "カスタムフォント",
+      "sampleTitle": "資料室の手がかり",
+      "sampleLine": "古い手帳に見知らぬ名前があった。",
+      "sampleRoll": "知覚判定",
+      "source": "フォントの参照先",
+      "customize": "個別設定",
+      "chat": "チャットフォント",
+      "narrator": "ナレーターフォント",
+      "chatHint": "本文、ヘッダー、カード、ダイス、ルビの表示設定。",
+      "narratorHint": "本文のフォントを引き継ぐか個別に設定します。",
+      "edit": "フォント設定",
+      "message": "本文",
+      "header": "ヘッダー",
+      "title": "カード名",
+      "body": "カード本文",
+      "dice": "ダイス",
+      "ruby": "ルビ",
+      "base": "標準",
+      "ko": "ハングル",
+      "en": "英字",
+      "ja": "日本語",
+      "han": "漢字",
+      "hanSameAsJa": "日本語フォントと同じ",
+      "inherit": "フォントを継承",
+      "linked": "別のフォントを使うには、参照先で「個別設定」を選択してください。",
+      "size": "サイズ",
+      "weight": "太さ",
+      "style": "スタイル",
+      "auto": "自動",
+      "normal": "標準",
+      "italic": "斜体",
+      "cssHint": "ウェブフォントCSSを入力。空欄は自動設定。",
+      "reuse": "他の設定からコピー",
+      "rubySize": "本文に対するサイズ",
+      "rubyHint": "ルビの言語は本文とは別に判定します。不透明度は100%です。",
+      "preview": "プレビュー",
+      "checking": "確認中",
+      "loaded": "読み込み完了",
+      "failed": "読み込み失敗",
+      "unknown": "ローカルまたは未確認",
+      "noFamily": "font-family を指定してください",
+      "fallback": "自動",
+      "reset": "タブをリセット",
+      "save": "保存",
+      "cancel": "キャンセル",
+      "repaired": "セミコロンを自動補完しました",
+      "unclosed": "引用符・括弧・コメントの閉じ忘れを確認してください",
+      "badDeclaration": "CSSのプロパティと値を確認してください",
+      "loadError": "読み込み失敗。URL、形式、サーバーの権限を確認してください",
+      "loadTimeout": "タイムアウト。接続とフォントURLを確認してください",
+      "conflict": "設定が変更されました。開き直してください。"
     }
   }
 }

@@ -83,21 +83,14 @@ body.system-dnd5e .chat-message.lichsoma-dnd5e-native-header .message-metadata
     fill: currentColor;
 }
 
-/* Merge only suppresses the repeated native sender/header chrome. */
-body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
-:is(.message-sender, .message-metadata) {
-    display: none !important;
+/* On the transparent sidebar the native paper subtitle is too dark.
+   Keep the metadata controls inside the actual header bounds. */
+body.system-dnd5e .chat-log > .chat-message.lichsoma-dnd5e-native-header
+    > .message-header > .message-sender > .name-stacked > .subtitle {
+    color: color-mix(in srgb, var(--export-text-color, #fff) 88%, var(--export-bg-color, #1e1e1e)) !important;
+    font-size: 13px;
 }
-
-
-body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
-.message-header:not(:has(.flavor-text)) {
-    display: none !important;
+body.system-dnd5e .chat-log > .chat-message.lichsoma-dnd5e-native-header
+    > .message-header > .message-metadata {
+    transform: none !important;
 }
-
-
-body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
-.message-header:has(.flavor-text) {
-    display: block !important;
-}
-

@@ -4,10 +4,26 @@
  * - Keep only Speaker Selector-specific semantic integration here.
  * ========================================================================== */
 
-/* DX3rd system messages already own their header presentation; suppress only
- * the additional Speaker Selector header. */
-body.system-dx3rd-fvtt .chat-log .chat-message.dx3rd-system-message .lichsoma-chat-header {
-    display: none !important;
+/* Foundry 14 imports native styles into the system layer. Its important
+ * rules outrank module-layer rules, so override only the affected DX3rd
+ * headers in the same layer. Keep unlabelled announcements compact. */
+@layer system {
+    /* A standalone item already gets a 5px sender gap from the chat shell.
+       Merged rows still use the native item margin between messages. */
+    body.system-dx3rd-fvtt[class*="lichsoma-speaker-theme-"] :is(#chat-log,.chat-log):not(#chat-notifications,#chat-notifications *)
+        > .chat-message.lichsoma-conversation:not(.lichsoma-merged) > .message-content > .dx3rd-box {
+        margin-top: 0 !important;
+    }
+
+    body.system-dx3rd-fvtt .chat-log > .chat-message.dx3rd-system-message
+        > .message-header:has(.flavor-text, .whisper-to),
+    body.system-dx3rd-fvtt .chat-log > .chat-message.dx3rd-system-message
+        > .message-header .message-metadata:has(.flavor-text, .whisper-to),
+    body.system-dx3rd-fvtt .chat-log > .chat-message.dx3rd-system-message
+        > .message-content .message-header {
+        display: flex !important;
+        flex-wrap: wrap;
+    }
 }
 
 /* DX3rd 전투 진행 알림은 시스템 CSS의 `color: inherit`에 의존한다.

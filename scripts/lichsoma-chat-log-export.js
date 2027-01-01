@@ -1,13 +1,17 @@
+import {collectArchiveText, embedArchiveFonts} from './lichsoma-chat-export-fonts.js';
+import {collectChatStyles} from './lichsoma-chat-export-system.js';
+import {buildFonts,readProfiles,formatFonts} from './lichsoma-font-profiles.js';
+import { isHiddenQuestCopy } from './lichsoma-chat-merge-meta.js';
 import {
-  escapeCssString,
-  extractWebfontPresentation
+  escapeCssString
 } from './lichsoma-shared-utils.js';
 import { ChatSystemBridge } from './lichsoma-chat-system-registry.js';
 import { renderSystemChatMessage } from './lichsoma-chat-message-render.js';
 import { withChatRenderContext } from './lichsoma-chat-render-pipeline.js';
+import { ChatMerge } from './lichsoma-chat-merge.js';
 import { SpeakerSelector } from './lichsoma-speaker-selector.js';
 import { getChatTheme, getChatThemeClass } from './lichsoma-chat-theme.js';
-import { createExportImagePipeline, normalizeExportImageUrl, buildExportImageRestoreScript } from './lichsoma-chat-export-images.js';
+import { embedChatStyleImages, createExportImagePipeline, normalizeExportImageUrl, buildExportImageRestoreScript } from './lichsoma-chat-export-images.js';
 // LichSOMA Speaker Selector - Chat Log Export
 // 채팅 로그를 HTML로 저장하는 기능
 (function() {
@@ -21,91 +25,6 @@ import { createExportImagePipeline, normalizeExportImageUrl, buildExportImageRes
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  /** @see scripts/lichsoma-chat-system-registry.js — 시스템 모듈이 등록한 내보내기 머지 제외 규칙 */
-  function chatSystemExportExcludeCurrent(message, element) {
-    return ChatSystemBridge.export.excludeCurrent(message, element) === true;
-  }
-
-  function chatSystemExportExcludePrevious(message, element) {
-    return ChatSystemBridge.export.excludePrevious(message, element) === true;
-  }
-
-
-  function getExportMergeMeta(message, messageEl) {
-    const flags = message?.flags?.['lichsoma-speaker-selector'] || {};
-    const speaker = message?.speaker || {};
-
-    const userId = flags.userId || message?.author?.id || null;
-
-    const portraitImg = messageEl?.querySelector?.('.lichsoma-chat-portrait');
-    const systemPortraitSrc = ChatSystemBridge.export.mergePortraitSrc(message, messageEl);
-    const portraitSrc = flags.emotionPortrait
-      || flags.portraitSrc
-      || portraitImg?.getAttribute?.('src')
-      || systemPortraitSrc
-      || null;
-
-    const alwaysUseActor = game.settings.get('lichsoma-speaker-selector', 'alwaysUseActor') === true;
-    const tokenId = flags.tokenId || speaker.token || null;
-    const actorId = flags.actorId || speaker.actor || null;
-
-    let mergeSpeakerId = flags.mergeSpeakerId || null;
-    let mergeSpeakerType = flags.mergeSpeakerType || null;
-
-    if (!mergeSpeakerId) {
-      if (!alwaysUseActor && tokenId) {
-        mergeSpeakerId = tokenId;
-        mergeSpeakerType = mergeSpeakerType || 'token';
-      } else if (actorId) {
-        mergeSpeakerId = actorId;
-        mergeSpeakerType = mergeSpeakerType || 'actor';
-      }
-    }
-
-    if (!mergeSpeakerId && userId) {
-      mergeSpeakerId = userId;
-      mergeSpeakerType = 'user';
-    }
-
-    if (!mergeSpeakerType) {
-      if ((tokenId && mergeSpeakerId === tokenId) || (speaker.token && mergeSpeakerId === speaker.token)) {
-        mergeSpeakerType = 'token';
-      } else if (actorId && mergeSpeakerId === actorId) {
-        mergeSpeakerType = 'actor';
-      } else if (userId && mergeSpeakerId === userId) {
-        mergeSpeakerType = 'user';
-      } else {
-        mergeSpeakerType = 'actor';
-      }
-    }
-
-    return {
-      userId,
-      portraitSrc,
-      mergeSpeakerId,
-      mergeSpeakerType
-    };
-  }
-
-  function isValidExportMergeMeta(meta) {
-    return !!(
-      meta &&
-      meta.userId &&
-      meta.portraitSrc &&
-      meta.mergeSpeakerId &&
-      meta.mergeSpeakerType
-    );
-  }
-
-  function canExportMerge(currentMeta, previousMeta) {
-    if (!isValidExportMergeMeta(currentMeta) || !isValidExportMergeMeta(previousMeta)) return false;
-
-    return currentMeta.userId === previousMeta.userId &&
-      currentMeta.portraitSrc === previousMeta.portraitSrc &&
-      currentMeta.mergeSpeakerId === previousMeta.mergeSpeakerId &&
-      currentMeta.mergeSpeakerType === previousMeta.mergeSpeakerType;
-  }
-  
   function getSettingSafe(key, fallback = '') {
     try {
       return game.settings.get('lichsoma-speaker-selector', key) ?? fallback;
@@ -130,96 +49,7 @@ import { createExportImagePipeline, normalizeExportImageUrl, buildExportImageRes
   }
 
   function buildChatLogExportWebfontCSS() {
-    const settings = {
-      header: getSettingSafe('chatHeaderWebfontCSS', ''),
-      message: getSettingSafe('chatMessageWebfontCSS', ''),
-      dice: getSettingSafe('chatDiceWebfontCSS', ''),
-      narrator: getSettingSafe('narratorWebfontCSS', '')
-    };
-
-    const parts = [];
-    const uniqueCSS = [...new Set(Object.values(settings).map(css => String(css ?? '').trim()).filter(Boolean))];
-    if (uniqueCSS.length) {
-      parts.push(`/* Shared in-game/export webfonts */\n${uniqueCSS.join('\n\n')}`);
-    }
-
-    const profiles = Object.fromEntries(
-      Object.entries(settings).map(([key, css]) => [key, extractWebfontPresentation(css)])
-    );
-    const rules = [];
-    const declarationsFor = (profile, defaults = {}, { family = true } = {}) => {
-      const declarations = [];
-      if (family && profile?.family) declarations.push(`font-family: "${escapeCssString(profile.family)}", sans-serif`);
-      const weight = profile?.weight || defaults.weight || '';
-      const style = profile?.style || defaults.style || '';
-      if (weight) declarations.push(`font-weight: ${weight}`);
-      if (style) declarations.push(`font-style: ${style}`);
-      if (profile?.variationSettings) declarations.push(`font-variation-settings: ${profile.variationSettings}`);
-      return declarations;
-    };
-    const addRule = (selectors, declarations, { important = true } = {}) => {
-      if (!declarations.length) return;
-      const suffix = important ? ' !important' : '';
-      rules.push(`${selectors} {\n  ${declarations.map(value => `${value}${suffix}`).join(';\n  ')};\n}`);
-    };
-
-    const headerSelectors = `body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-message .lichsoma-chat-header .message-sender,
-body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-message.lichsoma-export-fallback > .message-header .message-sender`;
-    addRule(headerSelectors, declarationsFor(profiles.header, {}, { family: true }).filter(value => value.startsWith('font-family:')));
-    addRule(headerSelectors, declarationsFor(profiles.header, { weight: '900', style: 'normal' }, { family: false }));
-
-    addRule(
-      `body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log :is(.lichsoma-simple-text-payload, .lichsoma-export-fallback) > .message-content`,
-      declarationsFor(profiles.message, { weight: '500', style: 'normal' })
-    );
-
-    addRule(
-      `body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .dice-roll.lichsoma-core-dice :where(.dice-formula, .dice-total, .dice-tooltip, .dice-flavor)`,
-      declarationsFor(profiles.dice),
-      { important: false }
-    );
-
-    addRule(
-      `body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .lichsoma-narrator-card .narrator-card`,
-      declarationsFor(profiles.narrator, { weight: '500', style: 'italic' })
-    );
-
-    if (rules.length) parts.push(`/* Shared webfont application */\n${rules.join('\n\n')}`);
-    return parts.length ? `\n\n/* HTML 내보내기 웹폰트 */\n${parts.join('\n\n')}` : '';
-  }
-
-  /** ChatMerge._isOnlyHrMessage 와 동일: ProseMirror의 `<p><hr></p>` 등도 구분선 전용으로 처리 */
-  function isOnlyHrMessageContent(messageEl) {
-    const messageContent = messageEl.querySelector('.message-content');
-    if (!messageContent) return false;
-    const htmlContent = messageContent.innerHTML || '';
-    const withoutHr = htmlContent.replace(/<hr\s*\/?>/gi, '');
-
-    // 텍스트가 없어도 "콘텐츠"가 있으면 hr-only가 아님 (이미지/임베드/비디오 등)
-    // - 기존 구현은 태그를 전부 제거해서 <img>만 있는 메시지를 hr-only로 오판했다.
-    try {
-      const tmp = document.createElement('div');
-      tmp.innerHTML = withoutHr;
-      const hasNonTextContent = !!tmp.querySelector(
-        'img, video, audio, iframe, embed, object, canvas, picture, svg, source'
-      );
-      if (hasNonTextContent) return false;
-    } catch (e) {
-      // DOM 파싱 실패 시 기존 텍스트 판정으로 fallback
-    }
-
-    const textOnly = withoutHr.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
-    return textOnly === '';
-  }
-
-
-  function hasNarratorCard(messageEl) {
-    return !!messageEl?.querySelector?.('.message-content .narrator-card');
-  }
-
-  function isMessengerMessage(message) {
-    const type = message?.flags?.['lichsoma-fvtt-smartphone']?.type;
-    return type === 'messenger-message' || type === 'sns-dm-message';
+    return buildFonts(readProfiles(),null,{chatOnly:true}).replace(/<\/style/gi, '<\\/style');
   }
 
   function getExportBodyClasses(theme = getChatTheme()) {
@@ -262,13 +92,10 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
   }
 
   function isExportableMessage(message) {
+    if (isHiddenQuestCopy(message, game.user.isGM)) return false;
     if (!message) return false;
-    try {
-      if (message.visible === false) return false;
-    } catch (e) {
-      // visible getter가 실패하면 렌더링 시도에 맡긴다.
-    }
-    return true;
+    // Abort the export if visibility cannot be determined.
+    return message.visible !== false;
   }
 
   function getSortedChatMessages() {
@@ -347,21 +174,15 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
     li.className = 'chat-message message flexcol lichsoma-export-fallback';
     if (message?.id) li.setAttribute('data-message-id', message.id);
 
-    const alias = message?.speaker?.alias || message?.alias || message?.author?.name || 'Unknown';
-    const content = message?.content ?? '';
-    const timestamp = formatExportMessageTimestamp(message?.timestamp);
-
-    li.innerHTML = `
-      <header class="message-header flexrow">
-        <h4 class="message-sender">${escapeHTML(alias)}</h4>
-        <span class="message-metadata">
-          <time class="message-timestamp">${escapeHTML(timestamp)}</time>
-        </span>
-      </header>
-      <div class="message-content">${content}</div>
-    `;
-
-    applyExportMessageTimestamp(message, li);
+    // A failed renderer has not applied the viewer's redactions. Never serialize
+    // the raw document, even when the message itself is visible (private rolls).
+    const notice = document.createElement('div');
+    notice.className = 'message-content';
+    notice.textContent = localizeOrFallback(
+      'SPEAKERSELECTOR.ChatLogExport.Error.RenderOmitted',
+      'This message could not be displayed. Its contents were omitted.'
+    );
+    li.append(notice);
     return li;
   }
 
@@ -379,8 +200,8 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
         canClose: false
       }));
 
-      const element = normalizeRenderedChatMessageElement(rendered, message)
-        || renderFallbackChatMessageElement(message);
+      const element = normalizeRenderedChatMessageElement(rendered, message);
+      if (!element) return renderFallbackChatMessageElement(message);
 
       // Apply the presentation required by the standalone export explicitly and await it.
       // This removes the old race where portrait work continued in timers/promises after
@@ -406,11 +227,13 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
   async function buildChatLogBatch(messages, globalStartIndex = 0) {
     const container = document.createElement('div');
     let count = 0;
+    let failures = 0;
 
     for (let index = 0; index < messages.length; index++) {
       const message = messages[index];
       const element = await renderChatMessageForExport(message);
       if (element) {
+        if (element.classList.contains('lichsoma-export-fallback')) failures++;
         container.appendChild(element);
         count += 1;
       }
@@ -419,119 +242,20 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
       if ((globalStartIndex + index + 1) % 50 === 0) await sleep(0);
     }
 
-    return { container, count };
+    return { container, count, failures };
   }
 
-  function applyExportMergeState(logContainer, previousState = null) {
-    let prevMeta = previousState?.meta ?? null;
-    let prevMessage = previousState?.message ?? null;
-    let prevElement = previousState?.element ?? null;
-    const messageElements = logContainer.querySelectorAll('.chat-message');
-
-    const clearPrevious = () => {
-      prevMeta = null;
-      prevMessage = null;
-      prevElement = null;
-    };
-
-    const setPrevious = (message, element, meta) => {
-      if (!isValidExportMergeMeta(meta)) {
-        clearPrevious();
-        return;
-      }
-      prevMeta = meta;
-      prevMessage = message;
-      prevElement = element;
-    };
-
-    for (const messageEl of messageElements) {
-      const messageId = messageEl.getAttribute('data-message-id');
-      if (!messageId) {
-        messageEl.classList.remove('lichsoma-merged');
-        clearPrevious();
+  function applyExportMergeState(logContainer, previous, enabled) {
+    for (const row of logContainer.querySelectorAll(':scope > .chat-message')) {
+      const message = game.messages.get(row.dataset.messageId);
+      if (!message || row.classList.contains('lichsoma-export-fallback')) {
+        row.classList.remove('lichsoma-merged');
+        previous = null;
         continue;
       }
-
-      const message = game.messages.get(messageId);
-      if (!message) {
-        messageEl.classList.remove('lichsoma-merged');
-        clearPrevious();
-        continue;
-      }
-
-      const currentMeta = getExportMergeMeta(message, messageEl);
-
-      // 자신의 메시지인지 확인하고 클래스 추가
-      const isOwnMessage = currentMeta.userId === game.user.id;
-      messageEl.classList.toggle('lichsoma-own-message', isOwnMessage);
-
-      // <hr> 전용 메시지: 머지하지 않고 이후 체인 끊기
-      // 이미지/비디오 등 비텍스트 콘텐츠만 있는 메시지는 hr-only가 아니므로 머지 대상이 될 수 있다.
-      if (isOnlyHrMessageContent(messageEl)) {
-        messageEl.classList.add('lichsoma-hr-only');
-        messageEl.classList.remove('lichsoma-merged');
-        clearPrevious();
-        continue;
-      }
-      messageEl.classList.remove('lichsoma-hr-only');
-
-      // 메신저 메시지 (lichsoma-fvtt-smartphone): 머지 체인 끊기
-      if (isMessengerMessage(message)) {
-        messageEl.classList.add('lichsoma-messenger-message');
-        messageEl.classList.remove('lichsoma-merged');
-        clearPrevious();
-        continue;
-      }
-      messageEl.classList.remove('lichsoma-messenger-message');
-
-      // narrator-card 확인: 문자열 검색 대신 DOM query 사용
-      if (hasNarratorCard(messageEl)) {
-        messageEl.classList.add('lichsoma-narrator-card');
-        messageEl.classList.remove('lichsoma-merged');
-        clearPrevious();
-        continue;
-      }
-      messageEl.classList.remove('lichsoma-narrator-card');
-
-      // 시스템별 내보내기 머지 제외 규칙은 live merge와 동일하게 역할을 구분한다.
-      // current 규칙은 현재 메시지에, previous 규칙은 실제 직전 메시지에 적용한다.
-      const excludedCurrent = chatSystemExportExcludeCurrent(message, messageEl);
-      const excludedPrevious = !!(
-        prevMessage &&
-        prevElement &&
-        chatSystemExportExcludePrevious(prevMessage, prevElement)
-      );
-
-      const shouldMerge = !excludedCurrent &&
-        !excludedPrevious &&
-        canExportMerge(currentMeta, prevMeta);
-      messageEl.classList.toggle('lichsoma-merged', shouldMerge);
-
-      // 역할별 제외 규칙은 현재 메시지가 다음 메시지의 `previous` 후보가 되는 것까지
-      // 막지 않는다. 다음 반복에서 exportExcludePrevious가 이 메시지를 다시 판정한다.
-      setPrevious(message, messageEl, currentMeta);
+      previous = ChatMerge.applyMerge(message, row, previous, enabled, true);
     }
-
-    return prevMessage && prevElement && prevMeta
-      ? { message: prevMessage, element: prevElement, meta: prevMeta }
-      : null;
-  }
-
-  async function runWithConcurrencyLimit(items, limit, worker) {
-    const queue = Array.from(items);
-    let nextIndex = 0;
-    const workerCount = Math.min(Math.max(1, limit), Math.max(1, queue.length));
-    const workers = Array.from({ length: workerCount }, async () => {
-      while (nextIndex < queue.length) {
-        const item = queue[nextIndex++];
-        try {
-          await worker(item);
-        } catch (e) {
-          // worker 내부에서 로그/폴백 처리한다.
-        }
-      }
-    });
-    await Promise.all(workers);
+    return previous;
   }
 
   function normalizeImageCssLength(value) {
@@ -569,31 +293,87 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
     return transformed;
   }
 
-  function splitChatMessagesByLi(html, startIndex = 0) {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-    const liElements = Array.from(tempDiv.querySelectorAll('li.chat-message'));
+  function splitChatMessagesByLi(source, startIndex, expected, iconFaces, usage) {
+    const transformed = typeof source === 'string';
+    const tempDiv = transformed ? document.createElement('div') : source;
+    if (transformed) tempDiv.innerHTML = source;
+    if (!iconFaces.has('regular') && tempDiv.querySelector('.far,.fa-regular')) iconFaces.add('regular');
+    if (!iconFaces.has('brands') && tempDiv.querySelector('.fab,.fa-brands')) iconFaces.add('brands');
+    const liElements = Array.from(tempDiv.querySelectorAll('li.chat-message'))
+      .filter(li => !li.parentElement.closest('li.chat-message'));
 
-    if (liElements.length === 0) return { html, count: 0 };
+    if (liElements.length === 0) return { html: transformed ? source : tempDiv.innerHTML, count: 0, intact: false };
+    const intact = liElements.every((li, index) =>
+      li.dataset.messageId && li.dataset.messageId === expected[startIndex + index]?.id);
 
     const parts = [];
     liElements.forEach((li, index) => {
       const messageId = li.getAttribute('data-message-id') || '';
       const messageIndex = startIndex + index + 1;
       parts.push(`            <!-- ========== 메시지 ${messageIndex} (ID: ${messageId}) ========== -->`);
+      formatFonts(li);
+      collectArchiveText(li, usage);
       parts.push(`            ${li.outerHTML}`);
       parts.push(`            <!-- ========== 메시지 ${messageIndex} 끝 ========== -->`);
     });
 
-    return { html: parts.join('\n'), count: liElements.length };
+    return { html: parts.join('\n'), count: liElements.length, intact };
+  }
+
+  function showExportProgress(total) {
+    const panel = document.createElement('div');
+    panel.className = 'lichsoma-chat-export-status';
+    const label = document.createElement('span');
+    const bar = document.createElement('progress');
+    const title = localizeOrFallback('SPEAKERSELECTOR.ChatLogExport.Progress', 'Exporting chat log');
+    const preparing = localizeOrFallback('SPEAKERSELECTOR.ChatLogExport.Preparing', 'Preparing HTML file');
+    bar.max = total;
+    bar.setAttribute('aria-label', title);
+    panel.append(label, bar);
+    let numbers;
+    try { numbers = new Intl.NumberFormat(game.i18n.lang || undefined); }
+    catch { numbers = new Intl.NumberFormat(); }
+    const formattedTotal = numbers.format(total);
+    const update = done => {
+      bar.value = done;
+      label.textContent = (done === total ? preparing : title) + '… ' +
+        numbers.format(done) + ' / ' + formattedTotal + ' (' + Math.floor(done * 100 / total) + '%)';
+      bar.setAttribute('aria-valuetext', label.textContent);
+    };
+    update(0);
+    // Avoid a flash for quick saves. No modal, focus change or new notification per batch.
+    const timer = setTimeout(() => document.body.append(panel), 300);
+    return { update, close() { clearTimeout(timer); panel.remove(); } };
+  }
+
+  // Solid includes the common selectors, attribution and font license. Only
+  // include optional faces if the rendered log actually references them.
+  async function embeddedIconCSS(iconFaces) {
+    const faces = Array.from(iconFaces);
+    const styles = await Promise.all(faces.map(async face => {
+      const path = 'modules/lichsoma-speaker-selector/styles/vendor/fontawesome-free-6.5.1-' + face + '.css';
+      try {
+        const url = globalThis.foundry?.utils?.getRoute?.(path) || path;
+        const response = await fetch(url, {mode:'same-origin', signal:AbortSignal.timeout(8000)});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const css = await response.text();
+        if (!css.includes('data:font/woff2;base64,d09GMg') || /<\/style/i.test(css)) throw new Error('Invalid font CSS');
+        return css;
+      } catch (error) {
+        console.warn('[Speaker Selector] Missing local icon font', face, error);
+        return '';
+      }
+    }));
+    return styles[0] ? styles.join('\n') : '';
   }
 
   // 채팅 로그 HTML로 저장하는 함수
-  async function exportChatLogAsHTML({ notifyFailure = true, requireEmbeddedImages = false } = {}) {
+  async function exportChatLogAsHTML({ backup = false } = {}) {
     const exportTheme = getChatTheme();
     // 수천~수만 건의 내보내기는 오래 걸릴 수 있으므로 동시에 두 번째 작업이 시작되지 않게 막는다.
     if (chatLogExportInProgress) return false;
     chatLogExportInProgress = true;
+    let progress;
 
     try {
       const totalMessageCount = game.messages.size;
@@ -604,10 +384,13 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
 
       // 현재 사이드바 DOM이나 스크롤 상태를 보지 않고 game.messages 문서를 직접 사용한다.
       const messagesToExport = getSortedChatMessages();
+      const mergeEnabled = ChatMerge._isMergeEnabled();
       if (messagesToExport.length === 0) {
         ui.notifications.warn(game.i18n.localize('SPEAKERSELECTOR.ChatLogExport.Warning.Empty'));
         return false;
       }
+
+      progress = showExportProgress(messagesToExport.length);
 
       // 설정 확인
       const useBase64 = game.settings.get('lichsoma-speaker-selector', 'chatLogExportUseBase64') || false;
@@ -674,43 +457,88 @@ body.lichsoma-chat-log-export.lichsoma-chat-log-export .chat-log.chat-log .chat-
 
       const exportWebfontCSS = buildChatLogExportWebfontCSS();
       let themeCSS = '';
-      if (exportTheme !== 'dark-simple') {
+      const rawTitle = localizeOrFallback('SPEAKERSELECTOR.ChatLogExport.DocumentTitle', 'Foundry VTT Chat Log');
+      const documentTitle = escapeHTML(rawTitle);
+      const usage = {title:new Set(rawTitle), body:new Set()};
+      {
         const response = await fetch('modules/lichsoma-speaker-selector/styles/lichsoma-chat-theme.css');
         if (!response.ok) throw new Error('Chat theme stylesheet could not be loaded.');
         themeCSS = await response.text();
+        // The dark archive has its own base styles. Include only the button palette.
+        const palette = themeCSS.indexOf('/* Button palette v3');
+        if (exportTheme === 'simple-dark') themeCSS = palette < 0 ? '' : themeCSS.slice(palette);
+        const material = {'gothic-horror':'leather', 'fantasy':'indigo'}[exportTheme];
+        if (material) {
+          // Keep the archive portable, with the solid theme color as a fallback.
+          try {
+            const path = 'modules/lichsoma-speaker-selector/styles/chronicle/' + material + '.svg';
+            const asset = await fetch(foundry.utils.getRoute(path));
+            if (asset.ok) {
+              const svg = await asset.text();
+              if (svg.trimStart().startsWith('<svg')) {
+                const data = encodeURIComponent(svg);
+                themeCSS += '\nbody.lichsoma-chat-log-export.lichsoma-speaker-theme-' + exportTheme +
+                  ' {background-image:' + (exportTheme === 'gothic-horror' ? 'linear-gradient(#19051585,#19051585),' : '') + 'url("data:image/svg+xml,' + data + '")!important}';
+              }
+            }
+          } catch (error) { console.warn('Chat archive texture unavailable', error); }
+        }
       }
 
       // 확장 모듈 CSS 수집
       let extensionStyles = '';
       try {
-        const hookFunctions = Hooks.events['lichsoma-speaker-selector.chatLogExportAdditionalCSS'] || [];
-
-        if (hookFunctions.length > 0) {
-          const cssPromises = hookFunctions.map(async (hookFn) => {
-            try {
-              const result = await runHookEntry(hookFn);
-              return result || '';
-            } catch (error) {
-              console.warn('확장 모듈 CSS 훅 실행 오류:', error);
-              return '';
-            }
-          });
-
-          const cssResults = await Promise.all(cssPromises);
-          // Each extension gets a style block so its leading @import remains valid.
-          extensionStyles = cssResults.filter(css => css && typeof css === 'string' && css.trim())
-            .map(css => `<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`).join('\n');
-        }
+        extensionStyles = await collectChatStyles(game.system?.id, Hooks, getHookCallback);
+        if (useBase64) extensionStyles = await embedChatStyleImages(extensionStyles, localHost, imagePipeline.failures);
       } catch (e) {
         console.warn('확장 모듈 CSS 로드 실패:', e);
       }
 
       // Speaker Selector가 소유하는 최종 export 헤더 정책.
       // 시스템별 추가 CSS 뒤에 배치해 메타데이터의 크기/정렬과 타임스탬프 가시성을 일관되게 유지한다.
+      // If this optional stylesheet is unavailable, retain the full header.
+      let mergeStyles = await fetch('modules/lichsoma-speaker-selector/styles/lichsoma-chat-merge.css')
+        .then(response => response.ok ? response.text() : '').catch(() => '');
+      if (exportTheme === 'detective') {
+        const paper = foundry.utils.getRoute('modules/lichsoma-speaker-selector/styles/paper');
+        if (extensionStyles.includes('--lss-archive-notebook')) {
+          mergeStyles += '\nbody.lichsoma-speaker-theme-detective {--lss-archive-notebook:url("./paper/notebook.svg")}';
+        }
+        mergeStyles = await embedChatStyleImages(
+          mergeStyles.replaceAll('./paper/', new URL(paper + '/', location.href).href), localHost, imagePipeline.failures
+        );
+      }
       const exportHeaderPolicyCSS = `
+${mergeStyles}
 
+/* Match Foundry header and dice metrics without changing the live chat. */
+.lichsoma-chat-log-export .lichsoma-chat-header .message-sender {
+  height: auto;
+  line-height: 1;
+  align-self: center;
+}
+.lichsoma-chat-log-export .lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice {
+  font-family: LSSDice, var(--lss-reading);
+}
+.lichsoma-chat-log-export .lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice .dice-total {
+  font-size: 20px;
+  line-height: 1.55;
+}
+.lichsoma-chat-log-export .lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice .dice-formula {
+  font-weight: 400;
+  line-height: 24px;
+}
+body.system-dnd5e .chat-message.lichsoma-dnd5e-native-header .message-sender .name-stacked .title { line-height: normal; }
+body.system-dnd5e .lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice .dice-formula {
+  font-size: 13px;
+  line-height: normal;
+}
+body.system-dnd5e .lichsoma-generic-dice-message .dice-roll.lichsoma-core-dice .dice-total {
+  font-size: 28px;
+  line-height: normal;
+}
 /* Speaker Selector export header metadata policy */
-.chat-log .chat-message .message-header .message-metadata {
+.chat-log > .chat-message > .message-header > .message-metadata {
   margin-left: auto;
   align-self: flex-end;
   align-items: flex-end;
@@ -734,8 +562,11 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
 
       let prevMergeState = null;
       let renderedCount = 0;
+      let renderFailures = 0;
       let finalMessageCount = 0;
+      let intact = true;
       const chatBodyParts = [];
+      const iconFaces = new Set(['solid']);
       const legacyRawParts = legacyHtmlHookFunctions.length > 0 ? [] : null;
       const totalBatches = Math.ceil(messagesToExport.length / CHAT_EXPORT_BATCH_SIZE);
 
@@ -744,15 +575,19 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
         const renderedBatch = await buildChatLogBatch(batchMessages, batchStart);
         const logContainer = renderedBatch.container;
         renderedCount += renderedBatch.count;
+        renderFailures += renderedBatch.failures;
 
-        // 직전 메시지의 머지 상태는 배치 밖에서 DOM 1개와 함께 유지한다.
-        // 따라서 200번째와 201번째 메시지 사이에서도 current/previous 시스템 규칙을 구분할 수 있다.
-        prevMergeState = applyExportMergeState(logContainer, prevMergeState);
+        // Carry only the previous merge key across batches.
+        prevMergeState = applyExportMergeState(logContainer, prevMergeState, mergeEnabled && !!mergeStyles);
         await processImagesInBatch(logContainer);
 
-        let batchHTML = logContainer.innerHTML;
-        // 직렬화가 끝난 즉시 원본 배치 DOM을 비워, 후속 HTML 변환/주석 파싱과 DOM이 겹치지 않게 한다.
-        logContainer.replaceChildren();
+        // Without a transform hook, serialize directly from the rendered rows.
+        // Hooks still receive strings and their output is checked against the same IDs.
+        let batchHTML;
+        if (htmlTransformHooks.length) {
+          batchHTML = logContainer.innerHTML;
+          logContainer.replaceChildren();
+        }
 
         if (chunkHtmlHookFunctions.length > 0) {
           batchHTML = await applyHtmlTransformHooks(
@@ -775,24 +610,19 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
           legacyRawParts.push(batchHTML);
         } else {
           // 주석은 배치 직렬화 시점에 붙인다. 전체 로그를 다시 DOM으로 만들 필요가 없다.
-          const separatedBatch = splitChatMessagesByLi(batchHTML, finalMessageCount);
+          const separatedBatch = splitChatMessagesByLi(batchHTML ?? logContainer, finalMessageCount, messagesToExport, iconFaces, usage);
+          intact &&= separatedBatch.intact;
           chatBodyParts.push(`${separatedBatch.html}\n`);
           finalMessageCount += separatedBatch.count;
         }
 
+        progress.update(batchStart + batchMessages.length);
         await sleep(0);
       }
 
       if (renderedCount === 0) {
         ui.notifications.warn(game.i18n.localize('SPEAKERSELECTOR.ChatLogExport.Warning.Empty'));
         return false;
-      }
-
-      if (renderedCount < messagesToExport.length) {
-        ui.notifications.warn(game.i18n.format('SPEAKERSELECTOR.ChatLogExport.Warning.CountMismatch', {
-          rendered: renderedCount,
-          total: messagesToExport.length
-        }));
       }
 
       if (legacyRawParts) {
@@ -805,7 +635,8 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
           { totalMessages: messagesToExport.length, legacyFullDocumentPass: true },
           'HTML 변환'
         );
-        const separatedLog = splitChatMessagesByLi(legacyHTML, 0);
+        const separatedLog = splitChatMessagesByLi(legacyHTML, 0, messagesToExport, iconFaces, usage);
+        intact = separatedLog.intact;
         chatBodyParts.push(`${separatedLog.html}\n`);
         finalMessageCount = separatedLog.count;
       }
@@ -813,23 +644,52 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
       const imagePayloadParts = imagePipeline.payloadParts();
       const imageFailures = imagePipeline.failures;
       imagePipeline.release();
+      // Check the final rows after all transforms, before starting a backup download.
+      // A manual export may still be useful as a partial copy.
+      const invalidRows = !intact || finalMessageCount !== messagesToExport.length;
+      const missingImages = useBase64 && imageFailures.size > 0;
+      if (renderFailures) {
+        ui.notifications.warn(game.i18n.format('SPEAKERSELECTOR.ChatLogExport.Warning.Omitted', { count: renderFailures }));
+      } else if (invalidRows) {
+        ui.notifications.warn(game.i18n.format('SPEAKERSELECTOR.ChatLogExport.Warning.Integrity', {
+          rendered: finalMessageCount, total: messagesToExport.length
+        }));
+      } else if (missingImages) {
+        const oversized = [...imageFailures.values()].filter(reason => reason === 'too-large').length;
+        ui.notifications.warn(game.i18n.format('SPEAKERSELECTOR.ChatLogExport.Warning.ImagesNotEmbedded', {
+          count: imageFailures.size, oversized
+        }));
+        console.warn('[lichsoma-speaker-selector] Images could not be embedded:', Object.fromEntries(imageFailures));
+      }
+      if (backup && (renderFailures || invalidRows || missingImages)) return false;
+
       const exportBodyClasses = getExportBodyClasses(exportTheme);
       const exportTimestamp = new Date().toLocaleString();
+      for (const ch of exportTimestamp) usage.body.add(ch);
+      themeCSS = await embedArchiveFonts(themeCSS, exportTheme, usage, game.system?.id);
       // The log generation time is document metadata and is always shown.
       // The setting controls only per-message timestamps.
       const exportTimestampHTML = `<p class="timestamp">${escapeHTML(exportTimestamp)}</p>`;
 
       // 본문은 배치별 문자열 조각으로 유지한다.
       // Blob 조각을 전달해 대용량 이미지와 본문을 하나의 큰 JS 문자열로 복제하지 않는다.
+      const iconCSS = await embeddedIconCSS(iconFaces);
       const htmlHeader = `
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="${escapeHTML(game.i18n.lang || 'en')}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Foundry VTT Chat Log</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <title>${documentTitle}</title>
     <style>
+        ${iconCSS}
+        /* When a local asset is unavailable, keep essential icons readable. */
+        :where(.fas,.fa-solid,.fa):where(.fa-check)::before {content:"✓"}
+        :where(.fas,.fa-solid,.fa):where(.fa-info-circle,.fa-circle-info)::before {content:"ⓘ"}
+        :where(.fas,.fa-solid,.fa):where(.fa-ellipsis-vertical,.fa-ellipsis-v)::before {content:"⋮"}
+        :where(.fas,.fa-solid,.fa):where(.fa-chevron-down)::before {content:"⌄"}
+        :where(.fas,.fa-solid,.fa):where(.fa-dice-d20)::before {content:"d20"}
+        :where(.fas,.fa-solid,.fa):where(.fa-arrow-right)::before {content:"→"}
         :root {
             --export-bg-color: ${backgroundColor};
             --export-text-color: ${textColor};
@@ -838,9 +698,6 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
         }
         /* 나레이터 카드 스타일 */
         .chat-log .chat-message.lichsoma-narrator-card .lichsoma-chat-header {
-          display: none !important;
-        }
-        .chat-log .chat-message.lichsoma-hr-only .message-header {
           display: none !important;
         }
         .lichsoma-narrator-card .narrator-card {
@@ -852,14 +709,17 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
     </style>
     ${extensionStyles}
     <style>
-        ${exportHeaderPolicyCSS}${themeCSS}${exportWebfontCSS}
+        ${exportHeaderPolicyCSS}${themeCSS}
+    </style>
+    <style>
+        ${exportWebfontCSS}
     </style>
 </head>
 <body class="${exportBodyClasses}">
     <div class="chat-outer">
-        <h1 class="log-title">Foundry VTT Chat Log</h1>
+        <h1 class="log-title">${documentTitle}</h1>
         ${exportTimestampHTML}
-        <ol id="chat-log" class="chat-log chat-scroll plain themed theme-light">
+        <ol id="chat-log" class="chat-log chat-scroll plain themed theme-light${finalMessageCount >= 1000 ? ' lss-large-log' : ''}">
 `;
 
       const htmlFooter = `
@@ -893,27 +753,21 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-      if (saveResult && typeof saveResult.then === 'function') await saveResult;
-
-      const messageCount = finalMessageCount || renderedCount;
-      if (useBase64 && imageFailures.size) {
-        const oversized = [...imageFailures.values()].filter(reason => reason === 'too-large').length;
-        ui.notifications.warn(game.i18n.format('SPEAKERSELECTOR.ChatLogExport.Warning.ImagesNotEmbedded', {
-          count: imageFailures.size, oversized
-        }));
-        console.warn('[lichsoma-speaker-selector] Images kept as external URLs:', Object.fromEntries(imageFailures));
-        if (requireEmbeddedImages) return false;
-      } else {
-        ui.notifications.info(game.i18n.format('SPEAKERSELECTOR.ChatLogExport.Success', { count: messageCount }));
+      // Core can report a request error, but browser downloads do not confirm disk writes.
+      if (await saveResult === false) throw new Error('Download request rejected');
+      if (renderFailures || invalidRows) return false;
+      if (!missingImages) {
+        ui.notifications.info(game.i18n.format('SPEAKERSELECTOR.ChatLogExport.Success', { count: finalMessageCount }));
       }
       return true;
 
     } catch (error) {
       console.error('[lichsoma-speaker-selector] Chat log HTML export failed:', error);
-      if (notifyFailure) ui.notifications.error(game.i18n.localize('SPEAKERSELECTOR.ChatLogExport.Error.ExportFailed'));
+      if (!backup) ui.notifications.error(game.i18n.localize('SPEAKERSELECTOR.ChatLogExport.Error.ExportFailed'));
       return false;
     } finally {
       chatLogExportInProgress = false;
+      progress?.close();
     }
   }
   
@@ -1125,6 +979,35 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
     return chatRoot ? button : null;
   }
 
+  // Scope the notice to the native flush prompt opened by this backup.
+  // Do not consume the next unrelated dialog or replace Foundry's buttons.
+  function watchFlushDialog() {
+    const onRender = (app, html) => {
+      const root = html?.jquery ? html[0] : html;
+      const content = root?.querySelector?.('.dialog-content');
+      if (!content) return;
+      const title = app.options?.window?.title ?? app.data?.title ?? app.title;
+      const key = 'CHAT.FlushTitle';
+      if (title !== key && title !== game.i18n.localize(key)) return;
+      stop();
+      if (content.querySelector('.lichsoma-flush-backup-note')) return;
+      const note = document.createElement('p');
+      note.className = 'lichsoma-flush-backup-note';
+      note.textContent = localizeOrFallback(
+        'SPEAKERSELECTOR.ChatLogExport.FlushBackupNotice',
+        'HTML backup download requested. Check that the file was saved before deleting the chat log.'
+      );
+      content.append(note);
+    };
+    const events = ['renderDialogV2', 'renderDialog'];
+    const stop = () => {
+      clearTimeout(timer);
+      for (const event of events) Hooks.off(event, onRender);
+    };
+    const timer = setTimeout(stop, 5000);
+    for (const event of events) Hooks.on(event, onRender);
+  }
+
   async function onCoreChatFlushCapture(event) {
     if (!game.user?.isGM) return;
 
@@ -1152,7 +1035,7 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
     button.setAttribute('aria-busy', 'true');
 
     try {
-      const exported = await exportChatLogAsHTML({ notifyFailure: false, requireEmbeddedImages: true });
+      const exported = await exportChatLogAsHTML({ backup: true });
       if (!exported) {
         ui.notifications.error(localizeOrFallback(
           'SPEAKERSELECTOR.ChatLogExport.Error.FlushBackupFailed',
@@ -1162,9 +1045,11 @@ ${hideMessageTimestamps ? `.chat-log .chat-message .message-timestamp { display:
       }
 
       if ('disabled' in button) button.disabled = wasDisabled;
+      watchFlushDialog();
       flushBackupBypass.add(button);
       button.click();
     } finally {
+      flushBackupBypass.delete(button);
       if ('disabled' in button) button.disabled = wasDisabled;
       if (previousAriaBusy === null) button.removeAttribute('aria-busy');
       else button.setAttribute('aria-busy', previousAriaBusy);

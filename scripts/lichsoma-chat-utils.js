@@ -185,6 +185,7 @@ Hooks.once('init', () => {
   ChatLog.CHAT_COMMANDS.desc = {
     rgx: new RegExp(`^(/desc )${any}`, 'i'),
     fn(command, match, chatData, createOptions) {
+      if (createOptions) createOptions.lichsomaDesc = true;
       chatData.content = `/desc ${match[2].replace(/\n/g, '<br>')}`;
       chatData.style = CONST.CHAT_MESSAGE_STYLES.OOC;
       delete chatData.speaker;

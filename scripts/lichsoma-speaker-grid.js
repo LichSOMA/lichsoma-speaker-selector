@@ -432,7 +432,7 @@ export function createActorGridController(host) {
     controller._updateSpeakerDropdown();
   },
   _setActorDragPreview: function(e, actorId) {
-    if (!['retro-terminal', 'terminal-red'].includes(getChatTheme()) || !e.dataTransfer?.setDragImage) return;
+    if (!['terminal-green', 'terminal-red'].includes(getChatTheme()) || !e.dataTransfer?.setDragImage) return;
     state.dragPreview?.remove();
     const actor = game.actors.get(actorId);
     const preview = document.createElement('div');
@@ -667,51 +667,7 @@ export function createActorGridController(host) {
     }
   },
   _updateSpeakerDropdown: function() {
-    const selector = host._getSpeakerSelectorElement();
-    if (selector) {
-        // 현재 선택된 값 저장
-        const currentValue = selector.querySelector('.speaker-dropdown')?.value || host._selectedSpeaker;
-        host._renderSpeakerSelector(document);
-        // 선택 값 복원 및 감정 버튼 상태 복원
-        setTimeout(() => {
-            const newSelector = host._getSpeakerSelectorElement();
-            if (newSelector && currentValue) {
-                const dropdown = newSelector.querySelector('.speaker-dropdown');
-                if (dropdown) {
-                    dropdown.value = currentValue;
-                    
-                    // 감정 버튼 상태 복원
-                    let actorId = null;
-                    if (currentValue && currentValue !== 'ooc' && currentValue !== 'character') {
-                        if (currentValue.startsWith('actor:')) {
-                            actorId = currentValue.replace('actor:', '');
-                        } else if (currentValue.startsWith('character:')) {
-                            actorId = currentValue.replace('character:', '');
-                        }
-                    } else if (currentValue === 'character' && game.user.character) {
-                        actorId = game.user.character instanceof Actor ? game.user.character.id : game.user.character;
-                    }
-                    
-                    if (actorId) {
-                        const hasEmotion = ActorEmotions.restoreEmotionForActor(actorId);
-                        const emotionBtn = newSelector.querySelector('.emotion-btn');
-                        if (emotionBtn) {
-                            if (hasEmotion) {
-                                emotionBtn.classList.add('active');
-                            } else {
-                                emotionBtn.classList.remove('active');
-                            }
-                        }
-                    } else {
-                        const emotionBtn = newSelector.querySelector('.emotion-btn');
-                        if (emotionBtn) {
-                            emotionBtn.classList.remove('active');
-                        }
-                    }
-                }
-            }
-        }, 10);
-    }
+    host._renderSpeakerSelector(document);
   },
   _saveActorGridData: function() {
     try {

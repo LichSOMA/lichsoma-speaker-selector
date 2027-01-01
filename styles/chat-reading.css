@@ -1,0 +1,32 @@
+@import url("../fonts/reading/han.css");
+
+/* The general face deliberately leaves kana and Han to the regional faces. */
+@font-face {
+  font-family: LSSReading;
+  src: url("../fonts/archive/PretendardVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-2FFF,U+3100-318F,U+A000-D7FF,U+FB00-FEFF;
+}
+@font-face {
+  font-family: LSSReadingJP;
+  src: url("../fonts/reading/PretendardJPVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+3000-30FF,U+31F0-31FF,U+3400-9FFF,U+F900-FAFF,U+FF00-FFEF,U+20000-323AF;
+}
+@font-face {
+  font-family: LSSTerminal;
+  src: url("../fonts/archive/Mona12.woff2") format("woff2");
+  font-display: swap;
+}
+body[class*="lichsoma-speaker-theme-"] {
+  --lss-reading: LSSReading, LSSHan, LSSReadingJP, sans-serif;
+  --lss-heading: var(--ls-ui-title);
+}
+body:is(.lichsoma-speaker-theme-simple-light,.lichsoma-speaker-theme-simple-dark) {
+  --lss-heading: var(--lss-reading);
+}
+body:is(.lichsoma-speaker-theme-terminal-green,.lichsoma-speaker-theme-terminal-red) {
+  --lss-heading: LSSTerminal, var(--lss-reading);
+}

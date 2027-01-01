@@ -36,6 +36,11 @@ export class ActorEmotions {
     }
 
     static initialize() {
+        Hooks.on('updateActor', actor => {
+            const saved = this._actorEmotionMap.get(actor.id);
+            if (saved && game.actors.get(actor.id) === actor) this.syncSharedEmotion(actor, saved.emotionId);
+        });
+        Hooks.on('deleteActor', actor => this._actorEmotionMap.delete(globalThis.DX3rdRefs?.key(actor) ?? actor.id));
         Hooks.on('renderActorSheet', (app, html) => this._injectEmotionButton(app, html, false));
         // V2 시트는 DOM에 따라 `.application-v2` 조상이 헤더에서 안 잡히는 경우가 있어,
         // `--legacy-sheet`(평탄 헤더·호버 무시)가 오부착되어 코어 헤더 호버가 깨짐 → 훅으로만 구분
@@ -255,8 +260,14 @@ export class ActorEmotions {
         const saveBtn = root.querySelector('.lichsoma-emotion-save-action');
         if (saveBtn) {
             saveBtn.addEventListener('click', async () => {
-                await this._saveEmotionsFromWindow(actor);
-                await this._closeEmotionManagerWindow();
+                if (saveBtn.disabled) return;
+                saveBtn.disabled = true;
+                try {
+                    const saved = await this._saveEmotionsFromWindow(actor);
+                    if (saved && root === this._getEmotionManagerRoot()) await this._closeEmotionManagerWindow();
+                } finally {
+                    saveBtn.disabled = false;
+                }
             });
         }
         const cancelBtn = root.querySelector('.lichsoma-emotion-cancel-action');
@@ -350,15 +361,31 @@ export class ActorEmotions {
         });
 
         try {
-            // Foundry 플래그 갱신이 객체를 깊게 병합하는 경우, setFlag만으로는 삭제된 키가 남을 수 있음 → unset 후 재설정
-            await actor.unsetFlag(this.MODULE_ID, 'emotions');
-            if (Object.keys(emotions).length > 0) {
-                await actor.setFlag(this.MODULE_ID, 'emotions', emotions);
+            // Send replacements and removals in the same Actor transaction.
+            const patch = { ...emotions };
+            for (const id of Object.keys(actor.getFlag(this.MODULE_ID, 'emotions') ?? {})) {
+                if (!Object.hasOwn(emotions, id)) patch['-=' + id] = null;
             }
-            await actor.setFlag(this.MODULE_ID, this.EMOTIONS_USE_MODULE_FLAG, true);
+            const result = await actor.update({flags: {
+                [this.MODULE_ID]: { emotions: patch, [this.EMOTIONS_USE_MODULE_FLAG]: true }
+            }});
+            if (!result) throw new Error('Actor update cancelled');
+            // The shared dropdown stores world actors only. A token edit must not change its base selection.
+            if (actor.isToken && globalThis.DX3rdRefs) return true;
+            const selected = this.getSavedEmotion(actor.id);
+            if (selected) {
+                const entry = emotions[selected.emotionId];
+                if (entry) this._actorEmotionMap.set(actor.id, {
+                    emotionId: selected.emotionId, emotionName: entry.name, emotionPortrait: entry.portrait
+                });
+                else this._actorEmotionMap.delete(actor.id);
+                getModuleApi()?.SpeakerSelector?._updateSpeakerDropdown();
+            }
+            return true;
         } catch (err) {
             // 감정 저장 실패
             ui.notifications.error(game.i18n.localize('SPEAKERSELECTOR.Emotion.SaveError'));
+            return false;
         }
     }
 
@@ -369,6 +396,21 @@ export class ActorEmotions {
             emotionName: this._currentEmotionName,
             emotionPortrait: this._currentEmotionPortrait
         };
+    }
+
+    // Refresh without re-emitting a local pick to other clients.
+    static syncSharedEmotion(actor, id) {
+        const previous = this._actorEmotionMap.get(actor.id);
+        const entry = id && this._getActorEmotions(actor)[id];
+        if (entry) {
+            const next = { emotionId:id, emotionName:entry.name || null, emotionPortrait:entry.portrait || null };
+            if (previous && Object.keys(next).every(k => previous[k] === next[k])) return;
+            this._actorEmotionMap.set(actor.id, next);
+        } else if (!this._actorEmotionMap.delete(actor.id)) return;
+        const selector = getModuleApi()?.SpeakerSelector;
+        if (!selector) return;
+        selector._syncSpeakerSelection(selector._selectedSpeaker);
+        selector._updateActorOptionInDropdown(actor.id);
     }
 
     static getSavedEmotion(actorId) {

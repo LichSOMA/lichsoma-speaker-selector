@@ -158,6 +158,7 @@ async function _openSenderEditDialogInner(message) {
         existing,
         {
             portraitSrc: portraitData.src,
+            ...(existing.isNarratorMode ? {explicitPortrait: true} : {}),
             userId: result.userId,
             actorId: speaker.actor || null,
             senderAlias: speaker.alias || null,

@@ -814,6 +814,7 @@ body.system-dx3rd-fvtt .chat-message .message-content .dx3rd-sheet-roll__apply-h
 body.system-dx3rd-fvtt .chat-message .message-content .dx3rd-sheet-roll__item-judge-success-btn,
 body.system-dx3rd-fvtt .chat-message .message-content .dx3rd-sheet-roll__item-judge-failure-btn {
     display: flex;
+    column-gap: 4px;
     align-items: center;
     justify-content: center;
     width: 100%;

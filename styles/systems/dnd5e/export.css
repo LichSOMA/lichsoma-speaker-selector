@@ -86,7 +86,7 @@ body.system-dnd5e .chat-message.lichsoma-dnd5e-native-header .message-sender .na
 
 body.system-dnd5e .chat-message.dnd5e2.lichsoma-dnd5e-native-header .message-sender .name-stacked .subtitle,
 body.system-dnd5e .chat-message.lichsoma-dnd5e-native-header .message-sender .name-stacked .subtitle {
-    color: rgba(255, 255, 255, 0.5) !important;
+    color: var(--lss-dnd-muted) !important;
     font-size: 11px;
     line-height: 1.1;
 }
@@ -97,7 +97,7 @@ body.system-dnd5e .chat-message.lichsoma-dnd5e-native-header .message-header .fl
     flex: 0 0 100%;
     width: 100%;
     margin: 0 !important;
-    color: rgba(255, 255, 255, 0.5) !important;
+    color: var(--lss-dnd-muted) !important;
     font-size: 12px;
     line-height: 1.1;
 }
@@ -112,7 +112,7 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
-    color: var(--color-text-primary, #e8e8e8);
+    color: var(--export-text-color);
 }
 
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat-card + .dice-roll,
@@ -150,7 +150,7 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat
 
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat-card .description .summary > i {
     font-size: var(--font-size-14, 0.875rem);
-    color: var(--color-text-secondary, rgba(255, 255, 255, 0.5));
+    color: var(--color-text-secondary, var(--lss-dnd-muted));
     margin-right: 8px;
     transition: color 250ms ease, transform 250ms ease;
 }
@@ -196,7 +196,7 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat
 
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat-card .description > .summary .name-stacked .title,
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat-card .description header.summary .name-stacked .title {
-    color: var(--color-text-primary, #e8e8e8);
+    color: var(--export-text-color);
     font-weight: 700;
     font-size: var(--font-size-14, 0.875rem);
     line-height: 1.15;
@@ -207,7 +207,7 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat
 
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat-card .description > .summary .name-stacked .subtitle,
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat-card .description header.summary .name-stacked .subtitle {
-    color: rgba(255, 255, 255, 0.45) !important;
+    color: var(--lss-dnd-muted) !important;
     font-size: var(--font-size-11, 0.6875rem);
     font-weight: 400;
     line-height: 1.1;
@@ -221,7 +221,7 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat
     flex: 0 0 auto;
     margin-inline-start: auto;
     margin-inline-end: 0;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--lss-dnd-muted);
     font-size: var(--font-size-14, 0.875rem);
     transition: transform 250ms ease;
 }
@@ -364,7 +364,7 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .pill
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .pills .pill.pill-sm,
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .card-footer .pill.transparent,
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .card-footer .pill.pill-sm {
-    color: var(--pill-transparent-color, rgba(255, 255, 255, 0.75));
+    color: var(--export-text-color);
     border: var(--pill-border-dotted, 1px dotted rgba(255, 255, 255, 0.35));
     background-color: transparent;
 }
@@ -378,7 +378,7 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .card
 
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .pills .pill > .separator,
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .card-footer .pill > .separator {
-    color: var(--color-text-tertiary, rgba(255, 255, 255, 0.45));
+    color: var(--color-text-tertiary, var(--lss-dnd-muted));
 }
 
 /* card-footer pills/unlist horizontal layout */
@@ -393,25 +393,29 @@ body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) .chat
     list-style: none;
 }
 
-/* Merged D&D messages suppress only repeated native sender/header chrome. */
-body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
-:is(.message-sender, .message-metadata) {
-    display: none !important;
-}
 
-
-body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
-.message-header:not(:has(.flavor-text)) {
-    display: none !important;
-}
-
-
-body.system-dnd5e .chat-log .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header).lichsoma-merged
-.message-header:has(.flavor-text) {
-    display: block !important;
-}
 
 
 body.system-dnd5e .chat-message:is(.dnd5e2, .lichsoma-dnd5e-native-header) effect-application:has(> option):not(:has(> button, > input, > select, > textarea, > a, > span, > div)) {
     display: none;
+}
+body.system-dnd5e {
+    --lss-dnd-muted: color-mix(in srgb, var(--export-text-color) 85%, var(--export-bg-color));
+}
+
+/* Native disclosure remains legible even when the icon CDN is unavailable. */
+body.system-dnd5e .chat-card .description > .summary > .fa-chevron-down {
+    display: none;
+}
+body.system-dnd5e .chat-card details.description > summary::after {
+    content: "";
+    width: .45em;
+    height: .45em;
+    margin-inline: auto .35em;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+body.system-dnd5e .chat-card details.description[open] > summary::after {
+    transform: rotate(45deg);
 }

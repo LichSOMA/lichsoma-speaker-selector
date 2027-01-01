@@ -3,11 +3,16 @@
     "Settings": {
       "Theme": {
         "Name": "Theme",
-        "Hint": "Choose colors and fonts for chat, sidebars, settings, scene controls and Speaker Selector windows. General application/dialog backgrounds and header/body text contrast follow this theme while native controls and fonts remain unchanged. Document sheets, DX3rd-owned windows and Taskbar file pickers retain their own theme. Custom webfonts and user colors are preserved.",
+        "Hint": "Applies to chat, core UI and linked modules. Sheet themes, custom fonts and user colors stay unchanged.",
         "DarkSimple": "Simple Dark",
         "SimpleLight": "Simple Light",
         "RetroTerminal": "Terminal Green",
-        "TerminalRed": "Terminal Red"
+        "TerminalRed": "Terminal Red",
+        "Detective": "Detective",
+        "Neon": "Neon",
+        "Gothic": "Gothic Horror",
+        "Grimoire": "Fantasy",
+        "SciFi": "Orbital"
       },
       "Dx3rdLightCardPatch": {
         "Name": "DX3rd-FVTT light chat card patch",
@@ -43,7 +48,7 @@
       },
       "EnableChatMerge": {
         "Name": "Enable Chat Merge",
-        "Hint": "Hides the header on consecutive messages from the same user with the same portrait."
+        "Hint": "Chat and HTML logs show one header for consecutive messages with the same speaker, name, portrait and audience."
       },
       "SidebarMinWidth": {
         "Name": "Minimum Sidebar Width",
@@ -51,37 +56,25 @@
       },
       "ChatHeaderWebfontCSS": {
         "Name": "Chat Header Webfont CSS",
-        "Hint": "Webfont CSS shared by in-game chat headers and exported chat log HTML. The first font-family and single font-weight, font-style, and font-variation-settings values are applied automatically. When empty, Foundry’s inherited font is used with a default weight of 900.",
+        "Hint": "Uses the first font-family for chat and HTML log headers. Leave blank for the default font at weight 900.",
         "EditButton": "Edit Header Webfont CSS",
         "Saved": "Chat header webfont CSS has been saved."
       },
-      "Dnd5eTitleWebfontCSS": {
-        "Name": "D&D 5e Header Name Webfont CSS",
-        "Hint": "Webfont CSS applied to the D&D 5e chat header title in-game and in exported HTML. Supplied font-family, font-weight, font-style, and font-variation-settings values take priority.",
-        "EditButton": "Edit D&D 5e Name Webfont CSS",
-        "Saved": "D&D 5e header name webfont CSS has been saved."
-      },
-      "Dnd5eSubtitleWebfontCSS": {
-        "Name": "D&D 5e Header Subtitle Webfont CSS",
-        "Hint": "Webfont CSS applied to D&D 5e chat header subtitle information in-game and in exported HTML. Supplied font-family, font-weight, font-style, and font-variation-settings values take priority.",
-        "EditButton": "Edit D&D 5e Subtitle Webfont CSS",
-        "Saved": "D&D 5e header subtitle webfont CSS has been saved."
-      },
       "ChatMessageWebfontCSS": {
         "Name": "Chat Message Webfont CSS",
-        "Hint": "Webfont CSS shared by in-game chat content and exported chat log HTML. The first font-family and single font-weight, font-style, and font-variation-settings values are applied automatically. When empty, Foundry’s inherited font is used with a default weight of 500.",
+        "Hint": "Uses the first font-family for chat and HTML log text. Leave blank for the default font at weight 500.",
         "EditButton": "Edit Message Webfont CSS",
         "Saved": "Chat message webfont CSS has been saved."
       },
       "ChatDiceWebfontCSS": {
         "Name": "Chat Dice Webfont CSS",
-        "Hint": "Webfont CSS shared by in-game dice areas and exported chat log HTML. Supplied font-family, font-weight, font-style, and font-variation-settings values take priority.",
+        "Hint": "Dice in chat and HTML logs use these CSS font settings first.",
         "EditButton": "Edit Dice Webfont CSS",
         "Saved": "Chat dice webfont CSS has been saved."
       },
       "NarratorWebfontCSS": {
         "Name": "Narrator Webfont CSS",
-        "Hint": "Webfont CSS applied to the narrator bar and narrator chat cards, including exported HTML. When empty, Foundry’s inherited font is used; the narrator bar defaults to 900 italic and narrator cards to 500 italic.",
+        "Hint": "Styles narrator bars and cards in chat and HTML logs. Defaults to italic, weight 900 for bars and 500 for cards.",
         "EditButton": "Edit Narrator Webfont CSS",
         "Saved": "Narrator webfont CSS has been saved."
       },
@@ -103,7 +96,7 @@
       },
       "NarratorTypingSpeed": {
         "Name": "Narrator Typing Speed",
-        "Hint": "Sets the speed at which text appears one character at a time in narrator mode. Smaller values display text faster. (10ms: very fast, 50ms: normal, 200ms: slow)"
+        "Hint": "Delay per character in ms. Lower values are faster."
       },
       "NarratorChatCard": {
         "Name": "Narrator Chat Card",
@@ -115,7 +108,7 @@
       },
       "ChatLogExportUseBase64": {
         "Name": "Save Images as Base64",
-        "Hint": "Embed images up to 5MiB each (original file size) as Base64. Duplicate images are stored once. Oversized or unreadable images keep their original URLs and a warning is shown."
+        "Hint": "Embeds each image up to 5 MiB once. Larger or unreadable images keep their URLs and trigger a warning."
       },
       "ChatLogExportCustomCSS": {
         "Name": "Chat Log Export Custom CSS",
@@ -129,7 +122,7 @@
       },
       "ChatLogExportHideTimestamps": {
         "Name": "Hide Chat Timestamps in HTML Export",
-        "Hint": "When enabled, hides timestamps for individual chat messages in HTML logs. The log export time is always shown."
+        "Hint": "Hides message timestamps but keeps the HTML export time."
       },
       "ChatUtilsForIC": {
         "Name": "Send as OOC When No Token Is Selected in IC Mode",
@@ -141,11 +134,11 @@
       },
       "ChatLogSaveHtmlOnDelete": {
         "Name": "Save HTML Log When Deleting Chat Log",
-        "Hint": "When enabled, saves the current chat log as an HTML file before deleting the chat log."
+        "Hint": "Request an HTML backup before clearing the chat log. Check that the file was saved before confirming deletion."
       },
       "ChatRenderLimit": {
         "Name": "Rendered Chat Limit",
-        "Hint": "When the chat log is near the bottom, old chat DOM nodes are removed to limit the number of rendered messages. Stored chat documents are not deleted. Scrolling upward first restores the contiguous history pruned by this module; older history is then handled by Foundry VTT's native history loader.",
+        "Hint": "Limits recent messages on screen. Scroll up to load older messages. No history is deleted.",
         "Choices": {
           "Disabled": "Disabled",
           "Keep100": "Keep Recent 100",
@@ -237,21 +230,29 @@
       "AnchorY": "Anchor Y"
     },
     "ChatLogExport": {
-      "Success": "Chat log HTML has been saved. ({count} messages)",
+      "Progress": "Exporting chat log",
+      "Preparing": "Preparing HTML file",
+      "DocumentTitle": "Foundry VTT Chat Log",
+      "Success": "Requested the chat log HTML download ({count} messages).",
       "Error": {
         "ExportFailed": "An error occurred while saving the chat log.",
+        "RenderOmitted": "This message could not be displayed. Its contents were omitted.",
         "FlushBackupFailed": "Chat log deletion was stopped because the HTML backup could not be completed.",
         "ImageRestoreFailed": "Some embedded images could not be displayed."
       },
       "Warning": {
+        "FontFallback": "Some fonts could not be embedded. The saved HTML may use fallback fonts.",
         "Empty": "There are no chat messages to save.",
         "CountMismatch": "Message count does not match. ({rendered}/{total} messages)",
-        "ImagesNotEmbedded": "HTML saved, but {count} image(s) could not be embedded ({oversized} over 5MiB). Those images retain their original URLs."
+        "Integrity": "The HTML message list or order differs from the original log. ({rendered}/{total})",
+        "Omitted": "Rendering errors prevented the display of {count} message(s).",
+        "ImagesNotEmbedded": "Could not embed {count} image(s). Of these, {oversized} exceeded 5 MiB."
       },
       "Button": {
         "Title": "Export Chat Log as HTML",
         "AriaLabel": "Export Chat Log as HTML"
-      }
+      },
+      "FlushBackupNotice": "HTML backup download requested. Check that the file was saved before deleting the chat log."
     },
     "ChatLogArchive": {
       "Button": {
@@ -260,6 +261,9 @@
       "Title": "Chat Log Archive",
       "Close": "Close",
       "Back": "Back",
+      "Menu": "Archive",
+      "Reading": "Reading file",
+      "Rendering": "Preparing view",
       "Loading": "Loading...",
       "NoFiles": "No files found.",
       "Search": {
@@ -270,6 +274,7 @@
         "Previous": "Previous"
       },
       "Error": {
+        "FileFailed": "Could not open the log file.",
         "LoadFailed": "Failed to load folder contents."
       }
     },
@@ -339,20 +344,59 @@
         "Saved": "OP chat card fonts saved."
       }
     },
-    "LichsomaOrdem": {
-      "Font": {
-        "Header": {
-          "Name": "LichSOMA Ordem — Card heading font",
-          "Edit": "Configure Ordem heading font",
-          "Hint": "Personal font for lichsoma-ordem card names and check titles. Set font-family in .lichsoma-webfont-settings. Independent of body, sheet and speaker fonts; included in HTML logs."
-        },
-        "Body": {
-          "Name": "LichSOMA Ordem — Card body font",
-          "Edit": "Configure Ordem body font",
-          "Hint": "Personal font for lichsoma-ordem descriptions, tags, buttons and result text. Independent of headings; included in HTML logs. Dice formulas and totals use the existing chat dice webfont setting."
-        },
-        "Saved": "LichSOMA Ordem card font settings saved."
-      }
+    "FontEditor": {
+      "script": "Writing system",
+      "custom": "Custom font",
+      "sampleTitle": "Archive clue",
+      "sampleLine": "A strange name appears in the old notebook.",
+      "sampleRoll": "Perception check",
+      "source": "Font source",
+      "customize": "Customize",
+      "chat": "Chat fonts",
+      "narrator": "Narrator fonts",
+      "chatHint": "Configure text, headers, cards, dice and ruby.",
+      "narratorHint": "Use chat fonts or customize narration.",
+      "edit": "Configure fonts",
+      "message": "Message",
+      "header": "Header",
+      "title": "Card title",
+      "body": "Card body",
+      "dice": "Dice",
+      "ruby": "Ruby",
+      "base": "Default",
+      "ko": "Hangul",
+      "en": "Latin",
+      "ja": "Japanese",
+      "han": "Han",
+      "hanSameAsJa": "Same as Japanese font",
+      "inherit": "Inherit fonts",
+      "linked": "Choose Customize under Font source to set a different font.",
+      "size": "Size",
+      "weight": "Weight",
+      "style": "Style",
+      "auto": "Auto",
+      "normal": "Normal",
+      "italic": "Italic",
+      "cssHint": "Paste font CSS or leave blank for automatic fallback.",
+      "reuse": "Copy from…",
+      "rubySize": "Relative size",
+      "rubyHint": "Ruby uses independent language detection at full opacity.",
+      "preview": "Preview",
+      "checking": "Checking",
+      "loaded": "Loaded",
+      "failed": "Load failed",
+      "unknown": "Local or unverified",
+      "noFamily": "Specify font-family",
+      "fallback": "Automatic",
+      "reset": "Reset tab",
+      "save": "Save",
+      "cancel": "Cancel",
+      "repaired": "Missing semicolon corrected",
+      "unclosed": "Check quotes, brackets and comments",
+      "badDeclaration": "Check the CSS property and value",
+      "loadError": "Load failed. Check the font URL, file format and server permissions",
+      "loadTimeout": "Load timed out. Check your connection and font URL",
+      "conflict": "Settings changed. Reopen the editor."
     }
   }
 }

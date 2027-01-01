@@ -1,0 +1,17 @@
+/* Standalone dice, independent of Foundry's /icons directory. */
+.lichsoma-bitd-card .roll-header { border-bottom:1px solid currentColor; margin-bottom:.6em }
+.lichsoma-bitd-card :is(h3,h4,h5) { margin:.35em 0; color:inherit; font-weight:700; border:0 }
+.lichsoma-bitd-card .roll-subheader h4 { display:inline }
+.lichsoma-bitd-card .roll-dice { display:flex; flex-wrap:wrap; gap:4px; list-style:none; padding:0; margin:.5em 0 }
+.lichsoma-bitd-card .roll-dice .dice {
+    display:grid; place-items:center; min-width:30px; min-height:30px;
+    border-radius:5px; border:2px solid #999; color:#212121; background:#eee; font-weight:700;
+}
+.lichsoma-bitd-card .dice.success { background:#a5e5be; border-color:#36834e }
+.lichsoma-bitd-card .dice.partial { background:#f4d69b; border-color:#bd8421 }
+.lichsoma-bitd-card .dice.failure { background:#ffc6bc; border-color:#b54b3d }
+.lichsoma-bitd-card .dice.inactive { opacity:.55; border-style:dashed }
+
+.lichsoma-bitd-card > .roll-header > .roll-name { margin-top: 0 }
+.lichsoma-bitd-card :is(.roll-results, .item-description) > p { margin-block: .4em }
+.lichsoma-bitd-card > .roll-dice { margin-bottom: .25em }

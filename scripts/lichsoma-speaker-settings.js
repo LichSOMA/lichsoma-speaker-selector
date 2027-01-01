@@ -1,3 +1,4 @@
+import {registerFonts} from './lichsoma-font-editor.js';
 /** Persisted keys/scopes stay stable; callers supply the existing speaker host. */
 import {createCssSettingEditorClass} from './lichsoma-css-setting-editor.js';
 import {registerChatThemeSetting} from './lichsoma-chat-theme.js';
@@ -147,70 +148,7 @@ export function registerSettings(host) {
             }
         });
 
-        const registerWebfontCSSSetting = ({
-            menuKey,
-            settingKey,
-            i18nKey,
-            icon,
-            editorType,
-            showMenu = true,
-            onChange = null
-        }) => {
-            if (showMenu) {
-                game.settings.registerMenu('lichsoma-speaker-selector', menuKey, {
-                    name: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Name`),
-                    label: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.EditButton`),
-                    hint: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Hint`),
-                    icon,
-                    type: editorType,
-                    restricted: true
-                });
-            }
-
-            game.settings.register('lichsoma-speaker-selector', settingKey, {
-                name: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Name`),
-                hint: game.i18n.localize(`SPEAKERSELECTOR.Settings.${i18nKey}.Hint`),
-                scope: 'world',
-                config: false,
-                restricted: true,
-                type: String,
-                default: '',
-                onChange: value => {
-                    host._applyChatFonts();
-                    onChange?.(value);
-                }
-            });
-        };
-
-        registerWebfontCSSSetting({
-            menuKey: 'chatHeaderWebfontCSSMenu',
-            settingKey: host.SETTINGS.CHAT_HEADER_WEBFONT_CSS,
-            i18nKey: 'ChatHeaderWebfontCSS',
-            icon: 'fas fa-heading',
-            editorType: ChatHeaderWebfontCSSEditor
-        });
-        registerWebfontCSSSetting({
-            menuKey: 'chatMessageWebfontCSSMenu',
-            settingKey: host.SETTINGS.CHAT_MESSAGE_WEBFONT_CSS,
-            i18nKey: 'ChatMessageWebfontCSS',
-            icon: 'fas fa-font',
-            editorType: ChatMessageWebfontCSSEditor
-        });
-        registerWebfontCSSSetting({
-            menuKey: 'chatDiceWebfontCSSMenu',
-            settingKey: host.SETTINGS.CHAT_DICE_WEBFONT_CSS,
-            i18nKey: 'ChatDiceWebfontCSS',
-            icon: 'fas fa-dice-d20',
-            editorType: ChatDiceWebfontCSSEditor
-        });
-        registerWebfontCSSSetting({
-            menuKey: 'narratorWebfontCSSMenu',
-            settingKey: host.SETTINGS.NARRATOR_WEBFONT_CSS,
-            i18nKey: 'NarratorWebfontCSS',
-            icon: 'fas fa-comment-dots',
-            editorType: NarratorWebfontCSSEditor,
-            onChange: () => host._applyNarratorFont()
-        });
+        registerFonts(host);
 
         // 채팅 로그 Export 경로 설정
         game.settings.register('lichsoma-speaker-selector', host.SETTINGS.CHAT_LOG_EXPORT_BASE_PATH, {
@@ -384,7 +322,7 @@ export function registerSettings(host) {
                 '100': game.i18n.localize('SPEAKERSELECTOR.Settings.ChatRenderLimit.Choices.Keep100'),
                 '200': game.i18n.localize('SPEAKERSELECTOR.Settings.ChatRenderLimit.Choices.Keep200')
             },
-            default: '0',
+            default: '200',
             onChange: () => {
                 ChatRenderLimiter.onSettingChanged?.();
             }
@@ -394,7 +332,7 @@ export function registerSettings(host) {
             name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatHeaderFontSize.Name'),
             hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatHeaderFontSize.Hint'),
             scope: 'world',
-            config: true,
+            config: false,
             restricted: true,
             type: Number,
             default: 20,
@@ -415,7 +353,7 @@ export function registerSettings(host) {
             name: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatMessageFontSize.Name'),
             hint: game.i18n.localize('SPEAKERSELECTOR.Settings.ChatMessageFontSize.Hint'),
             scope: 'world',
-            config: true,
+            config: false,
             restricted: true,
             type: Number,
             default: 15,
@@ -436,7 +374,7 @@ export function registerSettings(host) {
             name: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorFontSize.Name'),
             hint: game.i18n.localize('SPEAKERSELECTOR.Settings.NarratorFontSize.Hint'),
             scope: 'world',
-            config: true,
+            config: false,
             restricted: true,
             type: Number,
             default: 18,
@@ -522,33 +460,5 @@ const ChatLogExportCSSEditor = createCssSettingEditorClass({
     titleKey: 'SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Name',
     savedKey: 'SPEAKERSELECTOR.Settings.ChatLogExportCustomCSS.Saved',
     defaultId: 'lichsoma-chat-log-export-css-editor'
-});
-
-const ChatHeaderWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SPEAKER_SETTINGS.CHAT_HEADER_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.ChatHeaderWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.ChatHeaderWebfontCSS.Saved',
-    defaultId: 'lichsoma-chat-header-webfont-css-editor'
-});
-
-const ChatMessageWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SPEAKER_SETTINGS.CHAT_MESSAGE_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.ChatMessageWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.ChatMessageWebfontCSS.Saved',
-    defaultId: 'lichsoma-chat-message-webfont-css-editor'
-});
-
-const ChatDiceWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SPEAKER_SETTINGS.CHAT_DICE_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.ChatDiceWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.ChatDiceWebfontCSS.Saved',
-    defaultId: 'lichsoma-chat-dice-webfont-css-editor'
-});
-
-const NarratorWebfontCSSEditor = createCssSettingEditorClass({
-    settingKey: SPEAKER_SETTINGS.NARRATOR_WEBFONT_CSS,
-    titleKey: 'SPEAKERSELECTOR.Settings.NarratorWebfontCSS.Name',
-    savedKey: 'SPEAKERSELECTOR.Settings.NarratorWebfontCSS.Saved',
-    defaultId: 'lichsoma-narrator-webfont-css-editor'
 });
 

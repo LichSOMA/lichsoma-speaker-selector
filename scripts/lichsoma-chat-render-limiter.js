@@ -52,10 +52,11 @@ export class ChatRenderLimiter {
             // the state of the unrelated live ChatLog. Resolve the containing log only after
             // Foundry has had a chance to insert this exact element.
             setTimeout(() => {
-                const chatLog = this._getChatLog(messageElement);
-                if (!chatLog || !messageElement.isConnected) return;
+                if (!messageElement.isConnected || !this.isEnabled()) return;
+                const chatLog = messageElement.closest('.chat-log');
+                if (!chatLog || LichsomaChatDom.isInChatNotifications(chatLog)) return;
                 if (message?.id) this._removePrunedMessage(message.id, chatLog);
-                this.setup(chatLog);
+                if (!this._boundScrollers.has(this._getScroller(chatLog))) this.setup(chatLog);
                 this.schedulePrune(chatLog, { requireNearBottom: true });
             }, 50);
         }, { runInExport: false });
@@ -80,19 +81,53 @@ export class ChatRenderLimiter {
         return this.getLimit() > 0;
     }
 
+    // Shift the always-rendered window without invalidating every sibling
+    // on append. Observe only direct inserts/removals, including history restores.
+    static _watchedLogs = new WeakSet();
+    static _watchRecent(chatLog) {
+        if (this._watchedLogs.has(chatLog)) return;
+        this._watchedLogs.add(chatLog);
+        const marker = 'data-lichsoma-recent';
+        let recent = new Set(chatLog.querySelectorAll(':scope > [' + marker + ']'));
+        const sync = () => {
+            const next = new Set();
+            let row = chatLog.lastElementChild;
+            for (let i = 0; row && i < 12; i++, row = row.previousElementSibling) {
+                next.add(row);
+                if (!recent.has(row)) row.toggleAttribute(marker, true);
+            }
+            for (const old of recent) {
+                if (!next.has(old) && (!old.parentElement || old.parentElement === chatLog)) old.removeAttribute(marker);
+            }
+            recent = next;
+        };
+        sync();
+        new MutationObserver(sync).observe(chatLog, { childList: true });
+    }
+
     static setup(root = document) {
         const chatLog = this._getChatLog(root);
         if (!chatLog) return;
 
         // content-visibility reduces layout/paint work for off-screen messages
         // even when the explicit render limit is disabled.
+        this._watchRecent(chatLog);
         chatLog.classList.add('lichsoma-chat-content-visibility');
 
         const scroller = this._getScroller(chatLog);
         if (!scroller || this._boundScrollers.has(scroller)) return;
 
         this._boundScrollers.add(scroller);
-        scroller.addEventListener('scroll', () => this._onScroll(chatLog), { passive: true });
+        // Restore cached rows before core crosses its own (older) history cursor.
+        scroller.addEventListener('scroll', event => {
+            if (!this.isEnabled() || !chatLog.isConnected) return;
+            if (this._isNearTop(scroller) && (this._restoreInFlight.has(chatLog) || this.getCachedCount(chatLog))) {
+                event.stopImmediatePropagation();
+                if (!this._restoreInFlight.has(chatLog)) void this.restorePreviousBatch(chatLog);
+                return;
+            }
+            this._onScroll(chatLog);
+        }, { passive: true, capture: true });
     }
 
     static onSettingChanged() {
@@ -105,7 +140,12 @@ export class ChatRenderLimiter {
             return;
         }
 
-        this.schedulePrune(chatLog, { requireNearBottom: false });
+        const missing = this.getLimit() - this._getRenderedMessages(chatLog).length;
+        if (missing > 0 && this.getCachedCount(chatLog)) {
+            void this.restorePreviousBatch(chatLog, missing);
+            return;
+        }
+        this.schedulePrune(chatLog, { requireNearBottom: true });
     }
 
     static schedulePrune(root = document, { requireNearBottom = true } = {}) {
@@ -129,6 +169,7 @@ export class ChatRenderLimiter {
         const scroller = this._getScroller(chatLog);
         if (requireNearBottom && !this._isNearBottom(scroller)) return;
 
+        if (chatLog.childElementCount <= limit) return;
         const messages = this._getRenderedMessages(chatLog);
         const excess = messages.length - limit;
         if (excess <= 0) return;
@@ -164,7 +205,7 @@ export class ChatRenderLimiter {
      * IDs are consumed from the end of the cache, so restoration always proceeds
      * contiguously from the current oldest rendered message toward older history.
      */
-    static async restorePreviousBatch(root = document) {
+    static async restorePreviousBatch(root = document, requested = this.getLimit()) {
         const limit = this.getLimit();
         if (!limit) return false;
 
@@ -174,7 +215,7 @@ export class ChatRenderLimiter {
         const ids = this._getPrunedIds(chatLog);
         if (!ids.length) return false;
 
-        const count = Math.min(limit, ids.length);
+        const count = Math.min(limit, requested, ids.length);
         const batchIds = ids.splice(ids.length - count, count);
         const scroller = this._getScroller(chatLog);
         const firstVisible = this._getRenderedMessages(chatLog)[0] || null;
@@ -345,8 +386,8 @@ export class ChatRenderLimiter {
     }
 
     static _getScroller(chatLog) {
-        return LichsomaChatDom.getChatScroll(chatLog?.closest?.('#chat, section#chat, .chat-sidebar') || document)
-            || chatLog?.closest?.('.chat-scroll')
+        return chatLog?.closest?.('.chat-scroll')
+            || LichsomaChatDom.getChatScroll(chatLog?.closest?.('#chat, section#chat, .chat-sidebar') || document)
             || chatLog;
     }
 
@@ -368,8 +409,6 @@ export class ChatRenderLimiter {
     static _rememberPrunedMessage(messageId, chatLog) {
         if (!messageId || !chatLog) return;
         const ids = this._getPrunedIds(chatLog);
-        const existing = ids.indexOf(messageId);
-        if (existing >= 0) ids.splice(existing, 1);
         ids.push(messageId);
     }
 

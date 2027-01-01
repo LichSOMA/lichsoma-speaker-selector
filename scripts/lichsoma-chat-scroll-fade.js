@@ -5,6 +5,7 @@ export class ChatScrollFade {
     static _initialized = false;
     static _records = new Map();
     static _frame = null;
+    static _discover = true;
 
     static initialize() {
         if (this._initialized) return;
@@ -18,11 +19,20 @@ export class ChatScrollFade {
         this.schedule();
     }
 
-    static schedule() {
+    static schedule(discover = true) {
+        this._discover ||= discover;
         if (this._frame !== null) return;
         this._frame = requestAnimationFrame(() => {
             this._frame = null;
-            this.refresh();
+            if (this._discover) {
+                this._discover = false;
+                this.refresh();
+            } else {
+                for (const scroller of this._records.keys()) {
+                    if (scroller.isConnected) this.updateEdges(scroller);
+                    else this.schedule();
+                }
+            }
         });
     }
 
@@ -45,7 +55,7 @@ export class ChatScrollFade {
         }
         for (const [scroller, log] of active) {
             if (!this._records.has(scroller)) {
-                const schedule = () => this.schedule();
+                const schedule = () => this.schedule(false);
                 const resize = new ResizeObserver(schedule);
                 resize.observe(scroller);
                 if (log !== scroller) resize.observe(log);
@@ -62,11 +72,15 @@ export class ChatScrollFade {
                 scroller.classList.add('lichsoma-chat-scroll-fade');
                 this._records.set(scroller, { log, resize, mutation, schedule });
             }
-            const top = Math.max(0, scroller.scrollTop);
-            const remaining = Math.max(0, scroller.scrollHeight - scroller.clientHeight - top);
-            const scrollable = scroller.clientHeight > 0 && scroller.scrollHeight > scroller.clientHeight + 1;
-            scroller.classList.toggle('lichsoma-chat-fade-top', scrollable && top > 1);
-            scroller.classList.toggle('lichsoma-chat-fade-bottom', scrollable && remaining > 1);
+            this.updateEdges(scroller);
         }
+    }
+
+    static updateEdges(scroller) {
+        const top = Math.max(0, scroller.scrollTop);
+        const remaining = Math.max(0, scroller.scrollHeight - scroller.clientHeight - top);
+        const scrollable = scroller.clientHeight > 0 && scroller.scrollHeight > scroller.clientHeight + 1;
+        scroller.classList.toggle('lichsoma-chat-fade-top', scrollable && top > 1);
+        scroller.classList.toggle('lichsoma-chat-fade-bottom', scrollable && remaining > 1);
     }
 }

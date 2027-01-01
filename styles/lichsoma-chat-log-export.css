@@ -11,6 +11,7 @@ body {
   font-family: 'Noto Sans KR', sans-serif;
   margin: 20px;
   background: var(--export-bg-color);
+  color: var(--export-text-color);
 }
 
 .chat-outer {
@@ -37,22 +38,6 @@ body {
   color: var(--export-secondary-text-color);
   font-size: 12px;
   margin: 0px 0px 10px 0px !important;
-}
-
-/* 머지된 메시지: 포트레잇과 센더 감춤 */
-.chat-log .chat-message.lichsoma-merged .lichsoma-chat-portrait-container {
-    display: none !important;
-}
-
-
-.chat-log .chat-message.lichsoma-merged .message-sender {
-    display: none !important;
-}
-
-
-/* <hr>만 있는 메시지: 머지 여부와 관계없이 헤더 숨김 (포트레잇 없을 때는 .message-header 만 있을 수 있음) */
-.chat-log .chat-message.lichsoma-hr-only .message-header {
-  display: none !important;
 }
 
 .lichsoma-delete-btn {
@@ -210,14 +195,20 @@ display: block;
   margin: 0 3px var(--lichsoma-chat-message-gap) !important;
 }
 
-.chat-log .chat-message.lichsoma-merged {
-  margin-top: 0 !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
+/* Long logs keep one ordered list and all text in the DOM, including when
+   scripting is disabled. Only defer layout and painting outside the viewport. */
+@media screen {
+  #chat-log.lss-large-log > .chat-message {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 94px;
+  }
+  #chat-log.lss-large-log > .chat-message.lichsoma-merged {
+    contain-intrinsic-block-size: auto 48px;
+  }
+  #chat-log.lss-large-log > .chat-message:has(.dice-roll, .chat-card, .dx3rd-box) {
+    contain-intrinsic-block-size: auto 200px;
+  }
+  #chat-log.lss-large-log > .chat-message:focus-within {
+    content-visibility: visible;
+  }
 }
-
-.chat-log .chat-message.lichsoma-merged .lichsoma-chat-header:not(:has(.flavor-text)),
-.chat-log .chat-message.lichsoma-merged .message-header:not(:has(.flavor-text)) {
-  display: none !important;
-}
-

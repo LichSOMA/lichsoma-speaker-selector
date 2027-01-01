@@ -1,61 +1,62 @@
+/* !important 유지 사유 — 별도 렌더링에서 우선순위 충돌 / 채팅 편집기의 동적 크기와 커서 유지 / 전환·드래그 중 인라인 상태 및 입력 처리 보호 / FVTT에서 단독 해제 시 계산값 변화 */
 /* One palette for composing and revising. Scope to chat, not sheet editors. */
-body.lichsoma-speaker-theme-dark-simple {
-    --speaker-editor-bg: rgba(11, 10, 19, 0.75);
+body.lichsoma-speaker-theme-simple-dark {
+    --speaker-editor-bg: #25232e;
     --speaker-editing-message-color: #ffd700;
     --speaker-editor-text: #e8e5df;
-    --speaker-editor-muted: #aba398;
-    --speaker-editor-placeholder: #9b939f;
-    --speaker-editor-border: #45424c;
-    --speaker-editor-focus: #b59b76;
-    --speaker-editor-hover: #302b36;
-    --speaker-editor-selection: rgba(181, 155, 118, 0.25);
+    --speaker-editor-muted: #b4acaa;
+    --speaker-editor-placeholder: #b4acaa;
+    --speaker-editor-border: #524a57;
+    --speaker-editor-focus: #d7b78b;
+    --speaker-editor-hover: #40393c;
+    --speaker-editor-selection: #d7b78b38;
     --speaker-editor-scheme: dark;
 }
 body.lichsoma-speaker-theme-simple-light {
-    --speaker-editor-bg: rgba(217, 220, 225, 0.75);
+    --speaker-editor-bg: #e8edf4;
     --speaker-editing-message-color: #795517;
-    --speaker-editor-text: #171b24;
+    --speaker-editor-text: #222b39;
     /* The composer fill is translucent over the canvas; hints need a deeper
      * gray than labels on the opaque sidebar/window surface. */
-    --speaker-editor-muted: #48515e;
-    --speaker-editor-placeholder: #4f5266;
-    --speaker-editor-border: var(--speaker-light-border);
-    --speaker-editor-focus: #526d8c;
-    --speaker-editor-hover: var(--speaker-light-hover);
-    --speaker-editor-selection: rgba(82, 109, 140, 0.22);
+    --speaker-editor-muted: #4f6072;
+    --speaker-editor-placeholder: #4f6072;
+    --speaker-editor-border: #9bafc4;
+    --speaker-editor-focus: #2d537c;
+    --speaker-editor-hover: #ccd6e2;
+    --speaker-editor-selection: #2d537c38;
     --speaker-editor-scheme: light;
 }
-body.lichsoma-speaker-theme-retro-terminal {
-    --speaker-editor-bg: var(--speaker-terminal-control-bg);
+body.lichsoma-speaker-theme-terminal-green {
+    --speaker-editor-bg: #132c20;
     --speaker-editing-message-color: #e3c777;
-    --speaker-editor-text: var(--speaker-terminal-fg);
-    --speaker-editor-muted: var(--speaker-terminal-muted);
-    --speaker-editor-placeholder: #5b9f83;
-    --speaker-editor-border: var(--speaker-terminal-border);
-    --speaker-editor-focus: var(--speaker-terminal-fg);
-    --speaker-editor-hover: var(--speaker-terminal-control-hover);
-    --speaker-editor-selection: rgb(var(--speaker-terminal-rgb, 143 255 199) / 0.22);
+    --speaker-editor-text: #8fffc7;
+    --speaker-editor-muted: #7cc6a4;
+    --speaker-editor-placeholder: #7cc6a4;
+    --speaker-editor-border: #386c50;
+    --speaker-editor-focus: #baffdd;
+    --speaker-editor-hover: #2c4c3c;
+    --speaker-editor-selection: #baffdd38;
     --speaker-editor-scheme: dark;
     --speaker-editor-font: var(--speaker-terminal-font);
 }
 body.lichsoma-speaker-theme-terminal-red {
-    --speaker-editor-bg: var(--speaker-terminal-control-bg);
+    --speaker-editor-bg: #311419;
     --speaker-editing-message-color: #e3c777;
-    --speaker-editor-text: #ffb8b8;
-    --speaker-editor-muted: var(--speaker-terminal-muted);
-    --speaker-editor-placeholder: #c57878;
-    --speaker-editor-border: var(--speaker-terminal-border);
-    --speaker-editor-focus: var(--speaker-terminal-fg);
-    --speaker-editor-hover: var(--speaker-terminal-control-hover);
-    --speaker-editor-selection: rgba(255, 155, 155, 0.22);
+    --speaker-editor-text: #ff9b9b;
+    --speaker-editor-muted: #e38f93;
+    --speaker-editor-placeholder: #e38f93;
+    --speaker-editor-border: #763b40;
+    --speaker-editor-focus: #ffd0d0;
+    --speaker-editor-hover: #503034;
+    --speaker-editor-selection: #ffd0d038;
     --speaker-editor-scheme: dark;
     --speaker-editor-font: var(--speaker-terminal-font);
 }
 
 /* Core themes can skin both the custom element and its inner editor. Set the
  * fill once on the host; nested editing layers remain transparent. */
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input),
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input),
 .lichsoma-chat-reviser-overlay {
     --input-background-color: var(--speaker-editor-bg);
     --input-text-color: var(--speaker-editor-text);
@@ -65,7 +66,7 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
     --color-text-primary: var(--speaker-editor-text);
     --color-text-secondary: var(--speaker-editor-muted);
     --speaker-editor-padding: 8px;
-    background: var(--speaker-editor-bg) !important;
+    background: var(--speaker-editor-bg);
     color: var(--speaker-editor-text);
     caret-color: var(--speaker-editor-text);
     color-scheme: var(--speaker-editor-scheme);
@@ -76,13 +77,13 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
 }
 .lichsoma-chat-reviser-overlay {
     /* Reuse the original input background without a second fill or frame. */
-    background: transparent !important;
+    background: transparent;
     border: none;
     border-radius: 0;
     outline: none;
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) :is(#chat-message, prose-mirror[name="message"], .chat-input, .editor-container, .ProseMirror, [contenteditable="true"]),
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) :is(#chat-message, prose-mirror[name="message"], .chat-input, .editor-container, .ProseMirror, [contenteditable="true"]),
 .lichsoma-chat-reviser-content {
     --input-background-color: transparent;
     background: transparent !important;
@@ -94,31 +95,31 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
     outline: none;
     box-shadow: none;
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input):is(textarea, [contenteditable="true"]),
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) :is(.ProseMirror, [contenteditable="true"]),
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input):is(textarea, [contenteditable="true"]),
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) :is(.ProseMirror, [contenteditable="true"]),
 .lichsoma-chat-reviser-content {
     padding: var(--speaker-editor-padding, 8px);
     font-size: 14px;
     line-height: 1.5;
     box-sizing: border-box;
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input):is(:focus-within, .lichsoma-chat-input-editing) {
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input):is(:focus-within, .lichsoma-chat-input-editing) {
     border-color: var(--speaker-editor-focus);
     outline: 1px solid var(--speaker-editor-focus);
     outline-offset: -1px;
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input)::placeholder,
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) [data-placeholder]::before {
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input)::placeholder,
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) [data-placeholder]::before {
     color: var(--speaker-editor-placeholder);
     opacity: 1;
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) :is(.menu-container, .menu-container button) {
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) :is(.menu-container, .menu-container button) {
     --button-background-color: transparent;
     --button-text-color: var(--speaker-editor-text);
     --button-hover-background-color: var(--speaker-editor-hover);
@@ -128,19 +129,19 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
     color: var(--speaker-editor-text);
     border-color: var(--speaker-editor-border);
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) .menu-container button:not(:disabled):is(:hover, :focus-visible, [aria-pressed="true"]) {
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) .menu-container button:not(:disabled):is(:hover, :focus-visible, [aria-pressed="true"]) {
     background: var(--speaker-editor-hover);
     color: var(--speaker-editor-text);
     outline-color: var(--speaker-editor-focus);
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) .ProseMirror > p,
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) .ProseMirror > p,
 .lichsoma-chat-reviser-content > :is(p, div) {
     margin: 0 0 0.5em;
 }
-body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-retro-terminal, .lichsoma-speaker-theme-terminal-red)
-:is(#chat.chat-sidebar, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) ::selection,
+body:is(.lichsoma-speaker-theme-simple-dark, .lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon, .lichsoma-speaker-theme-terminal-green, .lichsoma-speaker-theme-terminal-red, .lichsoma-speaker-theme-orbital, .lichsoma-speaker-theme-gothic-horror, .lichsoma-speaker-theme-fantasy)
+:is(#chat.chat-sidebar, #chat-popout, .chat-popout, #chat-notifications) :is(#chat-message, prose-mirror[name="message"], .chat-input) ::selection,
 .lichsoma-chat-reviser-content ::selection {
     background: var(--speaker-editor-selection);
     color: var(--speaker-editor-text);
@@ -148,11 +149,11 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
 
 /* Preserve draft contents and dimensions so cancelling restores the input. */
 .lichsoma-chat-reviser-source {
-    color: transparent !important;
+    color: transparent;
     caret-color: transparent !important;
 }
 .lichsoma-chat-reviser-source * { visibility: hidden; }
-.lichsoma-chat-reviser-source::placeholder { color: transparent !important; }
+.lichsoma-chat-reviser-source::placeholder { color: transparent; }
 /* Foundry can render "Enter Message" on the host or editor container itself,
  * outside the draft's child nodes. Keep those placeholder layers hidden too. */
 .lichsoma-chat-input-editing::before,
@@ -162,4 +163,179 @@ body:is(.lichsoma-speaker-theme-dark-simple, .lichsoma-speaker-theme-simple-ligh
 .lichsoma-chat-input-editing [data-placeholder]::before {
     visibility: hidden !important;
 }
-.lichsoma-chat-input-editing::placeholder { color: transparent !important; }
+.lichsoma-chat-input-editing::placeholder { color: transparent; }
+
+body.lichsoma-speaker-theme-orbital {
+  --speaker-editor-bg: #182e48;
+  --speaker-editing-message-color: #ffe0a6;
+  --speaker-editor-text: #e4f5ff;
+  --speaker-editor-muted: #adcbe0;
+  --speaker-editor-placeholder: #adcbe0;
+  --speaker-editor-border: #416584;
+  --speaker-editor-focus: #a2f3ff;
+  --speaker-editor-hover: #2d4c63;
+  --speaker-editor-selection: #a2f3ff38;
+  --speaker-editor-scheme: dark;
+}
+
+body.lichsoma-speaker-theme-gothic-horror {
+    --speaker-editor-bg: #292731;
+    --speaker-editor-text: #e4e3e3;
+    --speaker-editor-muted: #b1afb9;
+    --speaker-editor-placeholder: #b1afb9;
+    --speaker-editor-border: #565662;
+    --speaker-editor-focus: #c5c7d2;
+    --speaker-editor-hover: #492534;
+    --speaker-editor-selection: #c5c7d238;
+    --speaker-editor-scheme: dark;
+    --speaker-editing-message-color: #c5c7d2;
+}
+body.lichsoma-speaker-theme-fantasy {
+    --speaker-editor-bg: #302d45;
+    --speaker-editor-text: #ece8f7;
+    --speaker-editor-muted: #c1b9d3;
+    --speaker-editor-placeholder: #c1b9d3;
+    --speaker-editor-border: #686487;
+    --speaker-editor-focus: #84ecdd;
+    --speaker-editor-hover: #3d4a5c;
+    --speaker-editor-selection: #84ecdd38;
+    --speaker-editor-scheme: dark;
+    --speaker-editing-message-color: #91ede3;
+}
+
+/* Render once per surface. The v14 composer moves between all three hosts. */
+@property --lss-sweep {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -40%;
+}
+
+body.lichsoma-speaker-theme-simple-dark {
+  --lss-log: linear-gradient(155deg,#282532,#201e29 65%);
+  --lss-focus-glow:#c59c631e;
+}
+body.lichsoma-speaker-theme-simple-light {
+  --lss-log: linear-gradient(145deg,#e8edf4,var(--speaker-light-bg) 70%);
+  --lss-focus-glow:#456d9d20;
+}
+body.lichsoma-speaker-theme-gothic-horror {
+  --lss-log: linear-gradient(165deg,#48112499,#22232ce6 32%,#22232cb3),
+    url("./chronicle/wash.svg") right top/88% auto no-repeat, var(--chat-book-panel-art);
+  --lss-toast: linear-gradient(110deg,#292731ef,#191a21ce),#191a21;
+  --lss-focus-glow:#bf223e59;
+  --lss-editor-wash:linear-gradient(90deg,#292731e0 5%,#292731b0 62%,#29273145);
+  & :is(#chat-message,.chat-input,prose-mirror[name="message"]) {--lss-art:var(--lss-editor-wash),url("./chronicle/wash.svg"),radial-gradient(ellipse at 92% 104%,#76132f66,transparent 47%),var(--chat-book-shade),url("./chronicle/leather.svg");}
+  --lss-size:100% 100%,75% auto,100% 100%,100% 100%,cover;
+  --lss-pos:center,right -6px top -4px,center,center,center;
+}
+body.lichsoma-speaker-theme-fantasy {
+  --lss-log: linear-gradient(165deg,#2b2343bb,#241f39d4 62%,#241f3965),
+    url("./chronicle/sigil.svg") right -58px top -68px/196px no-repeat,
+    url("./chronicle/ether.svg") right bottom/auto 32% no-repeat,var(--chat-book-panel-art);
+  --lss-toast: linear-gradient(100deg,#1d1b32fa,#1b1934c9),#19182a;
+  --lss-spark:#a6f5ff24;
+  --lss-focus-glow:#62e6d536;
+  --lss-editor-wash:linear-gradient(110deg,#302d45dc 9%,#302d45a8 58%,#302d4522);
+  & :is(#chat-message,.chat-input,prose-mirror[name="message"]) {--lss-art:var(--lss-editor-wash),url("./chronicle/sigil.svg"),url("./chronicle/ether.svg"),radial-gradient(ellipse at right bottom,#31708791,transparent 64%),url("./chronicle/indigo.svg");}
+  --lss-size:100% 100%,134px,100% 135%,100% 100%,cover;
+  --lss-pos:center,right -41px bottom -51px,right bottom,center,center;
+}
+body.lichsoma-speaker-theme-orbital {
+  --lss-log:linear-gradient(160deg,#17304bbd,#12243aec 43%,#12243ac9),
+    url("./chronicle/traces.svg") right top/68% auto no-repeat,
+    url("./chronicle/cells.svg") center/56px 32px repeat,linear-gradient(155deg,#244567,#12243a);
+  --lss-toast:linear-gradient(110deg,#12243a,#14283fdd),#12243a;
+  --lss-spark:#7defff30;
+  --lss-focus-glow:#58cbff35;
+  --lss-editor-wash:linear-gradient(90deg,#182e48f2 18%,#182e48bc 68%,#182e4880);
+  --lss-corner:linear-gradient(var(--speaker-sf-accent),var(--speaker-sf-accent));
+  & :is(#chat-message,.chat-input,prose-mirror[name="message"]) {--lss-art:var(--lss-editor-wash),url("./chronicle/traces.svg"),repeating-linear-gradient(-57deg,#76e6ff 0 2px,transparent 2px 5px),
+    var(--lss-corner),var(--lss-corner),linear-gradient(145deg,#203e59,#182e48);}
+  --lss-size:100% 100%,54% auto,34px 5px,14px 2px,2px 14px,cover;
+  --lss-pos:center,right top,right 7px bottom 6px,left 1px bottom 1px,left 1px bottom 1px,center;
+}
+body:is(.lichsoma-speaker-theme-terminal-green,.lichsoma-speaker-theme-terminal-red) {
+  --lss-spark:rgb(var(--speaker-terminal-rgb) / .11);
+  --lss-lines:repeating-linear-gradient(0deg,transparent 0 3px,rgb(var(--speaker-terminal-rgb) / .045) 3px 4px);
+  --lss-log:var(--lss-lines),radial-gradient(ellipse at center,transparent 42%,#0008),var(--speaker-terminal-bg);
+  --lss-toast:var(--lss-log);
+  --lss-focus-glow:rgb(var(--speaker-terminal-rgb) / .17);
+  --lss-editor-wash:linear-gradient(90deg,var(--speaker-terminal-control-bg) 0 52%,transparent);
+  --lss-corner:linear-gradient(rgb(var(--speaker-terminal-rgb) / .58),rgb(var(--speaker-terminal-rgb) / .58));
+  & :is(#chat-message,.chat-input,prose-mirror[name="message"]) {--lss-art:var(--lss-lines),var(--lss-editor-wash),radial-gradient(circle,rgb(var(--speaker-terminal-rgb) / .18) .8px,transparent 1px),
+    var(--lss-corner),var(--lss-corner);}
+  --lss-repeat:no-repeat,no-repeat,repeat,no-repeat,no-repeat;
+  --lss-size:100% 100%,100% 100%,4px 4px,10px 2px,2px 10px;
+  --lss-pos:center,center,0 0,right 4px bottom 4px,right 4px bottom 4px;
+}
+
+/* The sidebar already has a measured backing. The popout scrolls inside its own panel.
+   Keep the empty part of the floating notification tray completely transparent. */
+body:is(.lichsoma-speaker-theme-simple-dark,.lichsoma-speaker-theme-simple-light, .lichsoma-speaker-theme-detective, .lichsoma-speaker-theme-neon,.lichsoma-speaker-theme-fantasy,.lichsoma-speaker-theme-gothic-horror,.lichsoma-speaker-theme-terminal-green,.lichsoma-speaker-theme-terminal-red,.lichsoma-speaker-theme-orbital):not(.lichsoma-chat-log-export) {
+  /* Foundry mounts a theme-light log even in dark panes. Keep system card palettes local. */
+  & :is(#chat.chat-sidebar,#chat-popout,.chat-popout) .chat-log .chat-message:not(.whisper,.blind,.roll) > .message-content:not(:has(.dx3rd-box,.dice-roll,.chat-card,[data-cain-alter-ability-toggle])) {
+    color:var(--speaker-editor-text);
+  }
+  & #chat.chat-sidebar::before {background:var(--lss-log);opacity:.95;}
+  & :is(#chat-popout,.chat-popout) .chat-scroll {background:var(--lss-log);background-attachment:scroll;}
+  & #chat-notifications {--speaker-toast-bg:var(--lss-toast,var(--lss-log));}
+  & :is(#chat.chat-sidebar,#chat-popout,.chat-popout,#chat-notifications)
+  :is(#chat-message,prose-mirror[name="message"],.chat-input):not(:is(#chat-message,prose-mirror[name="message"],.chat-input) *) {
+    --lss-pulse:linear-gradient(100deg,transparent calc(var(--lss-sweep) - 18%),var(--lss-spark,transparent) var(--lss-sweep),transparent calc(var(--lss-sweep) + 3%));
+    background-image:var(--lss-pulse),var(--lss-art,none) !important;
+    background-repeat:no-repeat,var(--lss-repeat,no-repeat) !important;
+    background-size:100% 100%,var(--lss-size,auto) !important;
+    background-position:center,var(--lss-pos,center) !important;transition:border-color .18s ease,box-shadow .18s ease;
+    &:focus-within {
+      box-shadow:inset 0 0 21px var(--lss-focus-glow);
+    }
+  }
+}
+body.lichsoma-speaker-theme-gothic-horror :focus-within:is(#chat-message,.chat-input) {
+  --lss-editor-wash:linear-gradient(90deg,#292731f5 12%,#292731ae 60%,#29273114);
+}
+body.lichsoma-speaker-theme-fantasy :focus-within:is(#chat-message,.chat-input) {
+  --lss-editor-wash:linear-gradient(110deg,#302d45ec 8%,#302d458a 60%,transparent);
+}
+body.lichsoma-speaker-theme-orbital :focus-within:is(#chat-message,.chat-input) {
+  --lss-editor-wash:linear-gradient(90deg,#182e48f2 18%,#182e48aa 65%,#182e4836);
+}
+
+body.lichsoma-speaker-theme-detective {
+    --speaker-editor-bg: #e7dbc0;
+    --speaker-editing-message-color: #773126;
+    --speaker-editor-text: #202d40;
+    --speaker-editor-muted: #625748;
+    --speaker-editor-placeholder: #625748;
+    --speaker-editor-border: #ab9876;
+    --speaker-editor-focus: #883529;
+    --speaker-editor-hover: #dccbaa;
+    --speaker-editor-selection: #88352938;
+    --speaker-editor-scheme: light;
+}
+body.lichsoma-speaker-theme-neon {
+    --speaker-editor-bg: #30214a;
+    --speaker-editing-message-color: #ff79dd;
+    --speaker-editor-text: #f6efff;
+    --speaker-editor-muted: #c6b7dc;
+    --speaker-editor-placeholder: #c6b7dc;
+    --speaker-editor-border: #70528c;
+    --speaker-editor-focus: #61f4ff;
+    --speaker-editor-hover: #42265d;
+    --speaker-editor-selection: #61f4ff38;
+    --speaker-editor-scheme: dark;
+}
+body.lichsoma-speaker-theme-detective {
+  & :is(#chat-message,.chat-input,prose-mirror[name="message"]) {
+    --lss-art:linear-gradient(#e7dbc0a8,#e7dbc0a8),url("./paper/notebook.svg");
+    --lss-size:cover,cover; --lss-pos:center,center 75%;
+  }
+  --lss-focus-glow:#88352920;
+}
+body.lichsoma-speaker-theme-neon {
+  --lss-log: linear-gradient(145deg,#30214a,var(--speaker-light-bg) 70%);
+  --lss-focus-glow:#f444c420;
+}
+
+body.lichsoma-speaker-theme-neon {--lss-log:linear-gradient(152deg,#51105680,transparent 34%),linear-gradient(8deg,#13aabc20,transparent 37%),#17102a}
+body.lichsoma-speaker-theme-detective {--lss-log:repeating-linear-gradient(transparent 0 calc(1.7em - 1px),#70482116 calc(1.7em - 1px) 1.7em),linear-gradient(145deg,#e7dbc08c,#f6efdc80 68%),url("./paper/notebook.svg") center/cover no-repeat #eee4cd}

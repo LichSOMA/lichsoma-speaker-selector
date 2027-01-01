@@ -1,0 +1,720 @@
+/* Shared by the chat log and standalone HTML. Never hide an entire header:
+   systems can add roll labels, recipient context, badges or controls to it. */
+.chat-log > .chat-message:is(.lichsoma-merged, .lichsoma-hr-only) > .message-header {
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding-block: 0 !important;
+    row-gap: 3px;
+    flex-wrap: wrap;
+}
+
+.chat-log > .chat-message:is(.lichsoma-merged, .lichsoma-hr-only) > .message-header
+    > :is(.lichsoma-chat-portrait-container, img.portrait),
+.chat-log > .chat-message:is(.lichsoma-merged, .lichsoma-hr-only):not(.lichsoma-dnd5e-native-header.whisper)
+    > .message-header > .message-sender:not(:has(.whisper-to, .flavor-text, button, [role="button"]:not(.avatar))),
+.chat-log > .chat-message:is(.lichsoma-merged, .lichsoma-hr-only) > .message-header
+    > .message-metadata:not(:has(.flavor-text, .whisper-to)):not(:has(> :not(.message-timestamp, .message-delete, .chat-control, .lichsoma-delete-btn))) {
+    display: none !important;
+}
+
+/* Public DX3rd phase rows have no actor. Delete lives on the row itself.
+   Preserve any additional recipient, flavor or interactive header content. */
+body.system-dx3rd-fvtt .chat-log > .chat-message.lichsoma-dx-phase
+    > .message-header:not(:has(.whisper-to, .flavor-text, button, input, select, [role="button"])) {
+    display: none !important;
+}
+
+/* D&D keeps "To: …" inside the sender. Leave its subtitle in normal flow. */
+body.system-dnd5e .chat-log > .chat-message.lichsoma-dnd5e-native-header.whisper.lichsoma-merged
+    > .message-header > .message-sender > .avatar,
+body.system-dnd5e .chat-log > .chat-message.lichsoma-dnd5e-native-header.whisper.lichsoma-merged
+    > .message-header > .message-sender > .name-stacked > .title:not(:has(.flavor-text, .whisper-to)) {
+    display: none !important;
+}
+
+.chat-log > .chat-message > .message-header > .whisper-to,
+body.system-dnd5e .chat-log > .chat-message.whisper.lichsoma-dnd5e-native-header
+    > .message-header > .message-sender > .name-stacked > .subtitle {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.chat-log > .chat-message > .message-header > :is(.flavor-text, .whisper-to) {
+    flex-basis: 100%;
+    color: var(--export-text-color, #fff);
+    overflow-wrap: anywhere;
+    margin: 0;
+    padding-block: 2px 4px;
+}
+
+/* Keep the fixed line rhythm for consecutive speech. Add a gap only
+   between distinct cards, rolls, whispers and their neighbours. */
+.chat-log > .chat-message.lichsoma-merged {
+    padding-block: 0 !important;
+    margin-top: 0 !important;
+}
+.chat-log > .chat-message.lichsoma-merged:is(.whisper, .lichsoma-generic-dice-message,
+    :has(> .message-content.lichsoma-system-payload, > .message-content > .chat-card, > .message-header > .flavor-text)),
+.chat-log > .chat-message:has(> .message-content.lichsoma-system-payload, > .message-content > .dice-roll)
+    + .chat-message.lichsoma-merged {
+    padding-top: 4px !important;
+}
+
+body.system-bitd .chat-log > .chat-message > .message-header:has(> .lichsoma-chat-portrait-container) > img.portrait {
+    display: none !important;
+}
+
+/* Foundry themes can give the native two-line sender a 32px minimum. */
+body.system-dnd5e .chat-log > .chat-message.lichsoma-dnd5e-native-header.whisper.lichsoma-merged
+    > .message-header > .message-sender > .name-stacked {
+    min-height: 0;
+    padding-block: 2px 4px;
+}
+
+/* Reset only paragraphs owned by the chat shell, never rich card content. */
+.chat-log > .chat-message.lichsoma-simple-text-payload > .message-content > p,
+.chat-log > .chat-message > .message-content:has(> .lichsoma-core-dice) > p {
+    margin-block: 0;
+    line-height: calc(1em + var(--lichsoma-chat-line-gap, 5px));
+}
+.chat-log > .chat-message > .message-content > p + .lichsoma-core-dice {
+    margin-block-start: 4px;
+}
+
+/* The outer shell is transparent even where the native card assumes paper. */
+body.system-pf2e .chat-log > .chat-message > .message-header > .flavor-text .target-dc-result {
+    line-height: 1.35;
+}
+body.system-pf2e .chat-log > .chat-message > .message-header .degree-of-success :is(.success, .criticalSuccess) {
+    color: color-mix(in srgb, var(--export-text-color, white) 68%, #16967b);
+    font-weight: bold;
+}
+body.system-pf2e .chat-log > .chat-message > .message-header .degree-of-success :is(.failure, .criticalFailure) {
+    color: color-mix(in srgb, var(--export-text-color, white) 68%, #d34040);
+    font-weight: bold;
+}
+
+/* An announcement may supply a real roll label or a private audience.
+   DX3rd's native stylesheet suppresses every descendant .message-header. */
+body.system-dx3rd-fvtt .chat-log > .chat-message.dx3rd-system-message
+    > .message-header:has(.flavor-text, .whisper-to),
+body.system-dx3rd-fvtt .chat-log > .chat-message.dx3rd-system-message
+    > .message-header .message-metadata:has(.flavor-text, .whisper-to),
+body.system-dx3rd-fvtt .chat-log > .chat-message.dx3rd-system-message
+    > .message-content .message-header {
+    display: flex !important;
+    flex-wrap: wrap;
+}
+body.system-dx3rd-fvtt .chat-log > .chat-message.dx3rd-system-message
+    > .message-header > :is(.message-sender, .lichsoma-chat-portrait-container, img.portrait):not(:has(.flavor-text, .whisper-to)) {
+    display: none !important;
+}
+.chat-log > .chat-message > .message-header > .flavor-text {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.35;
+}
+
+/* Dialogue cards share the merge markers of live and exported rows.
+   Keep each message addressable for editing, deletion and history loading. */
+body.lichsoma-speaker-theme-simple-dark {
+  --lss-card-paper: #393540;
+  --lss-card-accent: #dfbc8a;
+  --lss-card-name: #e9ddcc;
+  --lss-card-radius: 8px;
+}
+body.lichsoma-speaker-theme-simple-light {
+  --lss-card-paper: #ffffff;
+  --lss-card-accent: #345f89;
+  --lss-card-name: #21436b;
+  --lss-card-radius: 8px;
+}
+body.lichsoma-speaker-theme-terminal-green {
+  --lss-card-paper: #0c251b;
+  --lss-card-accent: #4fe79d;
+  --lss-card-name: #99ffcc;
+  --lss-card-radius: 2px;
+  --lss-card-art-content: "";
+  --lss-card-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22112%22%20height%3D%2256%22%20fill%3D%22%234fe79d%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2223%22%20font-size%3D%2214%22%20font-family%3D%22monospace%22%3E%26gt%3B_%20%E2%96%AE%E2%96%AE%E2%96%AE%3C%2Ftext%3E%3C%2Fsvg%3E");
+}
+body.lichsoma-speaker-theme-terminal-red {
+  --lss-card-paper: #2c1016;
+  --lss-card-accent: #fd777b;
+  --lss-card-name: #ffaaaa;
+  --lss-card-radius: 2px;
+  --lss-card-art-content: "";
+  --lss-card-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22112%22%20height%3D%2256%22%20fill%3D%22%23fd777b%22%3E%3Ctext%20x%3D%2250%22%20y%3D%2223%22%20font-size%3D%2214%22%20font-family%3D%22monospace%22%3E%26gt%3B_%20%E2%96%AE%E2%96%AE%E2%96%AE%3C%2Ftext%3E%3C%2Fsvg%3E");
+}
+body.lichsoma-speaker-theme-gothic-horror {
+  --lss-card-paper: #2b232e;
+  --lss-card-accent: #ae284c;
+  --lss-card-name: #e6dce0;
+  --lss-card-radius: 2px;
+}
+body.lichsoma-speaker-theme-fantasy {
+  --lss-card-paper: #30294b;
+  --lss-card-accent: #9bdacf;
+  --lss-card-name: #a4eedf;
+  --lss-card-radius: 8px;
+  --lss-card-art-content: "";
+  --lss-card-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22112%22%20height%3D%2256%22%20fill%3D%22%239bdacf%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239bdacf%22%20stroke-width%3D%22.9%22%3E%3Ccircle%20cx%3D%2285%22%20cy%3D%226%22%20r%3D%2233%22%2F%3E%3Ccircle%20cx%3D%2285%22%20cy%3D%226%22%20r%3D%2227%22%2F%3E%3Cpath%20d%3D%22M45%206h70M85%200v48M64%2026l29-26M86%206L66%200l19%2030L104%200Z%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M32%2011l2%207%205%202-5%201-2%207-2-7-6-1%206-2zM54%2033l1%204%204%201-4%201-1%204-1-4-4-1%204-1z%22%2F%3E%3C%2Fsvg%3E");
+}
+body.lichsoma-speaker-theme-orbital {
+  --lss-card-paper: #102b41;
+  --lss-card-accent: #43d9ef;
+  --lss-card-name: #9cefff;
+  --lss-card-radius: 0;
+  --lss-card-art-content: "";
+  --lss-card-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22112%22%20height%3D%2256%22%20fill%3D%22%2343d9ef%22%3E%3Cpath%20stroke%3D%22%2343d9ef%22%20fill%3D%22none%22%20d%3D%22M114%208H78L61%2025H30M114%2014H81L64%2031H47M112%2023H80L62%2041H51M73%205H60L47%2018H10%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2225%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2251%22%20cy%3D%2241%22%20r%3D%222%22%2F%3E%3C%2Fsvg%3E");
+}
+body.lichsoma-speaker-theme-detective {
+  --lss-card-paper: #fff5dc;
+  --lss-card-accent: #89392d;
+  --lss-card-name: #78372b;
+  --lss-card-radius: 2px;
+}
+body.lichsoma-speaker-theme-neon {
+  --lss-card-paper: #241943;
+  --lss-card-accent: #ff54db;
+  --lss-card-name: #70f4ff;
+  --lss-card-radius: 11px 2px 11px 2px;
+}
+
+/* Match the existing shell reset and its forced row spacing. The 1px
+   perimeter is uniform. Only adjacent conversation rows can share an edge. */
+@layer reset {
+  body[class*="lichsoma-speaker-theme-"] :is(#chat-log, .chat-log):not(#chat-notifications, #chat-notifications *) {
+    --lss-card-gap: 4px;
+    --lss-card-inset: 12px;
+    --lss-card-gutter: 7px;
+    --lss-card-art-opacity: .44;
+
+    body.lichsoma-chat-log-export & {
+
+      --lss-card-inset: 16px;
+      --lss-card-gutter: 0px;
+      --lss-card-art-opacity: .24;
+    }
+
+    & > li.chat-message:is(.lichsoma-conversation,.lichsoma-system-notice):not(#chat-notifications):not([hidden]) {
+      --lss-card-line: color-mix(in srgb, var(--lss-card-accent) 40%, var(--lss-card-paper));
+      box-sizing: border-box;
+      position: relative;
+      margin: var(--lss-card-gap) var(--lss-card-gutter) 0 !important;
+      border: 1px solid var(--lss-card-line) !important;
+      border-radius: var(--lss-card-radius) !important;
+      background: var(--lss-stock,none),linear-gradient(90deg, color-mix(in srgb, var(--lss-card-accent) 7%, transparent), transparent 65%), var(--lss-card-paper) !important;
+      & > .message-header > .message-sender {
+        --lss-author-ink: var(--lichsoma-dnd5e-title-color,var(--lss-card-name));
+        color: var(--lss-card-name);
+        --lss-card-ink: oklch(from var(--lss-author-ink) max(l, .77) c h);
+        :is(body.lichsoma-speaker-theme-simple-light,body.lichsoma-speaker-theme-detective) & {
+          --lss-card-ink: oklch(from var(--lss-author-ink) min(l, .49) c h);
+        }
+      }
+    }
+
+    /* DX3rd renders compact notices without a separate speaker or inner panel. */
+    body.system-dx3rd-fvtt & > li.chat-message.lichsoma-system-notice:not(#chat-notifications):not([hidden]) {
+      padding: 0 !important;
+      color: var(--lss-ink);
+      & > .message-header { margin: 0 !important; padding: 8px var(--lss-card-inset) 0 !important; }
+      & > .message-content {
+        margin: 0 !important;
+        padding: 0 !important;
+        min-width: 0;
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: inherit;
+        & > :is(.dx3rd-system,.dx3rd-info) {
+          box-sizing: border-box;
+          width: 100%;
+          margin: 0 !important;
+          padding: 7px var(--lss-card-inset) !important;
+          background: transparent !important;
+          border: 0 !important;
+          border-radius: inherit !important;
+          box-shadow: none !important;
+          overflow-wrap: anywhere;
+        }
+        & :is(.dx3rd-system__text,.dx3rd-info__text) { min-width: 0; }
+      }
+    }
+
+    /* CAIN track notices retain the equipment layout but remain separate messages. */
+    body.system-cain-alter & > li.chat-message.lichsoma-system-notice:not(#chat-notifications):not([hidden]),
+    & > li.chat-message.lichsoma-conversation:not(#chat-notifications):not([hidden]) {
+      padding: 9px var(--lss-card-inset) 10px !important;
+      /* Match the extra inner gap under CAIN equipment only at the end of a group. */
+      body.system-dx3rd-fvtt &:has(> .message-content > .dx3rd-box):not(:has(+ li.chat-message.lichsoma-merged:not([hidden]))) {
+        padding-bottom: calc(10px + var(--lss-card-gap)) !important;
+      }
+      &:has(+ li.chat-message.lichsoma-conversation.lichsoma-merged:not([hidden])) {
+        border-bottom: 0 !important;
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      &.lichsoma-merged {
+        border-top: 0 !important;
+        border-top-left-radius: 0 !important;
+        border-top-right-radius: 0 !important;
+        padding-top: var(--lss-card-gap) !important;
+        margin-top: 0 !important;
+      }
+      /* These system sheets reserve their own 4px on the inner card.
+         Let that margin supply the gap once, including in the archive. */
+      body.system-dx3rd-fvtt &.lichsoma-merged:has(> .message-content > .dx3rd-box) {
+        padding-top: 0 !important;
+        & > .message-content > .dx3rd-box { margin-top: var(--lss-card-gap) !important; }
+      }
+      body.system-cain-alter &:has(> .message-content > .cain-alter-ability-wrap)
+        + .lichsoma-conversation.lichsoma-merged {
+        padding-top: 0 !important;
+      }
+      &:not(.lichsoma-merged) > .message-header {
+        margin-bottom: 5px !important;
+      }
+      & > .message-content {
+        margin: 0 !important;
+        line-height: 1.55;
+      }
+      &.lichsoma-dnd5e-native-header > .message-header .name-stacked .title {
+        color: var(--lss-card-ink) !important;
+      }
+      &.lichsoma-private {
+        --lss-card-line: color-mix(in srgb,var(--lss-card-name) 64%,var(--lss-card-paper));
+        border-style: dashed !important;
+        background: color-mix(in srgb,var(--lss-card-accent) 10%,var(--lss-card-paper)) !important;
+        & > .message-header :is(.whisper-to,.name-stacked .subtitle) { color: var(--lss-card-name) !important; }
+        &.lichsoma-merged > .message-header :is(.whisper-to,.name-stacked .subtitle) { display: none !important; }
+        &:not(.lichsoma-merged)::after {
+          content: "";
+          position: absolute;
+          right: 9px;
+          top: 9px;
+          width: 12px;
+          height: 14px;
+          pointer-events: none;
+          background: var(--lss-card-name);
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 016 0v2' fill='none' stroke='black' stroke-width='2'/%3E%3Crect y='6' width='12' height='8' rx='2'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        &.lichsoma-merged > .message-header .name-stacked { padding-block: 0 !important; }
+        & > .message-header { padding-right: 17px; }
+      }
+      &:not(.lichsoma-merged,.lichsoma-private)::after {
+        content: var(--lss-card-art-content, none);
+        position: absolute;
+        inset: var(--lss-art-top,0) var(--lss-art-right,0) auto auto;
+        width: min(32%, 92px);
+        height: 46px;
+        pointer-events: none;
+        background: var(--lss-card-art, none) right top / contain no-repeat;
+        opacity: var(--lss-card-art-opacity);
+        border-top-right-radius: inherit;
+      }
+    }
+  }
+}
+
+/* The host and the offline archive load this sheet. Limit these rules to
+   recognized chat payloads so sheets, journals and the hotbar stay native. */
+body:is(.lichsoma-speaker-theme-terminal-green,.lichsoma-speaker-theme-terminal-red) {
+  --lss-art-right: 6px;
+  --lss-art-top: 2px;
+}
+/* Foundry onboarding messages use dark ink even on dark whisper cards. */
+body[class*="lichsoma-speaker-theme-"] :is(#chat-log,.chat-log) .chat-message .message-content .nue,
+body[class*="lichsoma-speaker-theme-"] :is(#chat-log,.chat-log) .chat-message .message-content .nue a {
+  color: var(--lss-ink);
+}
+
+body[class*="lichsoma-speaker-theme-"] {
+  --lss-ink: #f5f4fa;
+  --lss-positive: #85e8b2;
+  --lss-negative: #ff999f;
+  --lss-notice: #ffda87;
+}
+body:is(.lichsoma-speaker-theme-simple-light,.lichsoma-speaker-theme-detective) {
+  --lss-ink: #202c3d;
+  --lss-positive: #116040;
+  --lss-negative: #98243b;
+  --lss-notice: #734607;
+}
+
+@layer reset {
+  body[class*="lichsoma-speaker-theme-"] :is(#chat-log,.chat-log):not(#chat-notifications,#chat-notifications *) > li.chat-message {
+    --lss-panel: color-mix(in srgb,var(--lss-card-name) 10%,var(--lss-card-paper));
+    --lss-edge: color-mix(in srgb,var(--lss-card-name) 40%,var(--lss-card-paper));
+    --lss-stack: 4px;
+
+    &.lichsoma-narrator-card {
+      margin: var(--lss-stack) var(--lss-card-gutter) 0 !important;
+      padding: 6px var(--lss-card-inset) !important;
+      background: var(--lss-stock,none),var(--lss-card-paper) !important;
+      border: 1px solid var(--lss-edge) !important;
+      border-radius: var(--lss-card-radius) !important;
+      & .narrator-card { color: var(--lss-card-name) !important; margin: 0 !important; }
+      &:has(+ .lichsoma-narrator-card.lichsoma-merged) {
+        border-bottom: 0 !important;
+        border-end-start-radius: 0 !important;
+        border-end-end-radius: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      &.lichsoma-merged {
+        margin-top: 0 !important;
+        padding-top: var(--lss-stack) !important;
+        border-top: 0 !important;
+        border-start-start-radius: 0 !important;
+        border-start-end-radius: 0 !important;
+      }
+    }
+    /* Keep Foundry's interactive speaker header and the quest body in one frame. */
+    &.lichsoma-quest-card:not([hidden]) {
+      --lss-quest-line: var(--lss-card-name);
+      & > .message-header .message-sender,
+      & > .message-header .message-sender :is(.name-stacked,.title,.lichsoma-speaker-name,span) {
+        color: var(--lss-card-name) !important;
+      }
+      &:has(.lqt-success) { --lss-quest-line: var(--lss-positive); }
+      &:has(.lqt-late, .lqt-failed) { --lss-quest-line: var(--lss-negative); }
+      box-sizing: border-box;
+      margin: var(--lss-stack) var(--lss-card-gutter) 0 !important;
+      padding: 0 !important;
+      background-color: var(--lss-card-paper) !important;
+      border: 1px solid var(--lss-quest-line) !important;
+      border-radius: var(--lss-card-radius) !important;
+      & > .message-header {
+        margin: 0 !important;
+        padding: 9px var(--lss-card-inset) 0 !important;
+      }
+      & > .message-content { padding: 0 !important; margin: 0 !important; border-radius: inherit; }
+      & .lqt-chat {
+        margin: 0 !important;
+        padding-inline: var(--lss-card-inset);
+        border: 0 !important;
+        background: transparent !important;
+        border-radius: inherit !important;
+        border-start-start-radius: 0 !important;
+        border-start-end-radius: 0 !important;
+        clip-path: none;
+      }
+      & .lqt-chat .lqt-detail { border-top-color: var(--lss-edge); }
+      &:has(+ .lichsoma-quest-card.lichsoma-merged, + .lichsoma-hidden-copy + .lichsoma-quest-card.lichsoma-merged) {
+        border-bottom: 0 !important;
+        border-end-start-radius: 0 !important;
+        border-end-end-radius: 0 !important;
+        & .lqt-chat { padding-bottom: 8px !important; }
+      }
+      &.lichsoma-merged {
+        margin-top: 0 !important;
+        border-top: 0 !important;
+        border-start-start-radius: 0 !important;
+        border-start-end-radius: 0 !important;
+        & > .message-header { padding: 0 !important; }
+        & .lqt-chat { padding-top: 7px !important; }
+        & .lqt-title, & .lqt-scope, & .whisper-to { display: none !important; }
+      }
+    }
+    & .lqt-chat {
+      --qt-bg: var(--lss-card-paper);
+      --qt-text: var(--lss-ink);
+      --qt-accent: var(--lss-card-name);
+      --qt-success: var(--lss-positive);
+      --qt-failure: var(--lss-negative);
+    }
+
+    /* The gap belongs to the next row, never to both the row and its child. */
+    &:where(:not(.lichsoma-quest-card.lichsoma-merged)):has(> .message-content.lichsoma-system-payload, > .message-content > :is(.chat-card,.pf1,.dx3rd-box,.roll-message,.lqt-chat,.dice-roll,.spellChat,.kiTechChat,.kiSealChat,.itemChat), > .message-content .chat-card:is(.activation-card,.item-card):not(.ordem-chat-card)) {
+      margin-block: var(--lss-stack) 0 !important;
+      padding-block: 0 !important;
+      & > .message-content {
+        margin-block: 0 !important;
+        padding-block: var(--lss-payload-padding, 0) !important;
+        & > :is(.chat-card,.pf1,.dx3rd-box,.dx3rd-system,.dx3rd-info,.roll-message,.spellChat,.kiTechChat,.kiSealChat,.itemChat,.lqt-chat,.dice-roll,[class*="cain-alter-"]) {
+          margin-block: 0 !important;
+        }
+      }
+    }
+
+    body.system-dx3rd-fvtt &.dx3rd-sheet-roll-message:not(.dx3rd-info-message) > .message-content {
+      --lss-payload-padding: 8px;
+      --dx3rd-roll-margin: 0;
+      color: var(--dx3rd-card-text, var(--lss-ink)) !important;
+    }
+
+    & :is(.tags,.tag-list,.pills,.cain-alter-track-notice-title-group,.cain-alter-ability-title,.cain-alter-blasphemy-power-tags,.cain-alter-blasphemy-power-keywords,[class*="cain-alter-"][class*="-keywords"]):not([hidden]) {
+      display: flex !important;
+      flex-flow: row wrap !important;
+      gap: 4px !important;
+      align-items: center;
+      justify-content: flex-start !important;
+      min-width: 0;
+      max-width: 100%;
+      & > :is(.tag,.pill,[class*="cain-alter-"][class*="-tag"]) {
+        flex: 0 1 auto !important;
+        width: auto !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        white-space: normal !important;
+        word-break: keep-all;
+        overflow-wrap: anywhere !important;
+        line-height: 1.35 !important;
+        box-sizing: border-box;
+      }
+    }
+
+    /* Foundry's default item ink assumes a light chat background. */
+    body.system-dx3rd-fvtt:is(.lichsoma-speaker-theme-orbital,.lichsoma-speaker-theme-simple-dark)
+    & > .message-content > .dx3rd-box {
+      color: var(--dx3rd-card-text, var(--ls-p-orbital-ink, #e4f5ff));
+      border-color: var(--lss-edge);
+      & :is(.item-name, .item-table th, .item-table td) { color: inherit; }
+    }
+
+    body.system-dx3rd-fvtt &.lichsoma-conversation:has(> .message-content > .dx3rd-box) {
+      row-gap: 0 !important;
+      & > .message-header:empty { margin: 0 !important; }
+      & > .message-content { padding-block: 0 !important; }
+    }
+    body.system-cain-alter & > .message-content {
+      /* Delegate native layout, tag and button styling to CAIN Alter. */
+      --ca-ink: var(--lss-ink);
+      --ca-base: var(--lss-card-paper);
+      --ca-panel: var(--lss-panel);
+      --ca-accent: var(--lss-card-name);
+      --ca-line: var(--lss-edge);
+      --ca-radius: var(--lss-card-radius);
+      & .cain-alter-equipment-name:not(:hover,:focus-visible,[aria-expanded=true]) { color: var(--ca-ink) !important; }
+    }
+    body.system-cain-alter &.lichsoma-system-notice > .message-content {
+      padding: 0 !important;
+      background: transparent !important;
+      & > :is(.cain-alter-track-notice-wrap,.cain-alter-track-notice-card) {
+        box-sizing: border-box;
+        min-width: 0;
+        margin: 0 0 var(--lss-stack) !important;
+        border-radius: var(--lss-card-radius) !important;
+        padding: 8px 10px !important;
+        overflow-wrap: anywhere;
+      }
+    }
+    body.system-dnd5e &:has(.chat-card) {
+      padding-block: 0 !important;
+      margin-block: 4px 0 !important;
+      & :is(.message-content,.chat-card) {
+        padding-block: 0 !important;
+        margin-block: 0 !important;
+      }
+      & .chat-card :is(.subtitle,.summary > i,.order-summary,.order-summary *,.order-description,.order-description *,.supplement,.supplement *) { color: var(--lss-ink) !important; }
+      /* A standalone HTML file cannot initialize D&D's custom SVG element. */
+      & button[data-action="rollAttack"]:has(dnd5e-icon[src$="/trait-weapon-proficiencies.svg"]) {
+        & dnd5e-icon { display: none !important; }
+        &::before {
+          content: "";
+          display: inline-block;
+          width: 1em;
+          height: 1em;
+          background-color: currentColor;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.5' d='M3 3l18 18M21 3L3 21M13 20l7-7M4 13l7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+      }
+    }
+    /* Exported empty headers and separators must not collapse into the card gap. */
+    body.lichsoma-chat-log-export & {
+      & > .message-header { margin-top: 0 !important; }
+      &.lichsoma-hr-only hr { margin-block: var(--lss-card-gap) !important; }
+    }
+    /* Prevent child margins from escaping a joined HTML row. */
+    body.lichsoma-chat-log-export:is(.system-pf1,.system-abfalter) &.lichsoma-conversation {
+      display: flow-root;
+    }
+    body:is(.system-pf1,.system-pf2e) & .dice-roll :is(.dice-formula,.dice-total),
+    body.system-pf2e & .message-header .tags .tag {
+      color: var(--lss-ink) !important;
+      background: var(--lss-panel) !important;
+      border-color: var(--lss-edge) !important;
+      text-shadow: none !important;
+      &:is(.natural-1,.failure) { color: var(--lss-negative) !important; }
+      &:is(.natural-20,.success) { color: var(--lss-positive) !important; }
+      & :is(.natural,.bonus,.equals,.total,i) { color: inherit !important; }
+    }
+    body.system-pf2e & .chat-card button[data-dc] [data-visibility] {
+      background: transparent !important;
+      color: inherit !important;
+    }
+    body.system-abfalter & .secondarychatmsg {
+      & .chatPlainRoll > span { color: var(--lss-ink) !important; }
+      & .chatPlainRoll > span[class*="fumble" i] { color: var(--lss-negative) !important; }
+      & .chatPlainRoll > span[class*="open" i] { color: var(--lss-positive) !important; }
+    }
+    body.system-abfalter &.lichsoma-conversation .secondarychatmsg > div:first-child:has(> span:only-child):not(.chatPlainRoll) {
+      display: none !important;
+    }
+    body.system-pf1 & .lichsoma-core-dice {
+      & :is(.dice-formula,.dice-total,.dice-flavor,.dice-tooltip) {
+        color: var(--lss-ink) !important;
+        background-color: var(--lss-panel) !important;
+        margin-block: 0 !important;
+      }
+    }
+    body.system-cain-alter &.lichsoma-conversation > .message-content > .cain-alter-ability-wrap {
+      margin-block: 0 var(--lss-stack) !important;
+    }
+    body.system-abfalter & .itemChat {
+      & > .chatActorHeader img, & .chatItemHeader img {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+      }
+      & .chatItemHeader, & .chatActorHeader {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      & .chatItemHeader > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      & .chatItemHeader span { display: block; }
+      & .itemDescription { margin-block: 0 !important; }
+    }
+    body.system-abfalter &.lichsoma-merged .itemChat > .chatActorHeader {
+      display: none !important;
+    }
+    body.system-abfalter & .spellChatButtons {
+      display: flex;
+      flex-flow: row wrap;
+      gap: 4px;
+      & button { flex: 1 1 8em; min-width: 0; }
+    }
+    /* CAIN emits name-only abilities as flavor text with an empty body. */
+    body.system-cain & .flavor-text { color: var(--lss-ink) !important; }
+    body.system-cain & .lichsoma-core-dice :is(.dice-formula,.dice-total) {
+      background: var(--lss-panel) !important;
+      color: var(--lss-ink) !important;
+    }
+    body.system-cain & > .message-content:not(:empty) {
+      background: var(--lss-card-paper) !important;
+      color: var(--lss-ink) !important;
+    }
+    & > .message-content {
+      /* Keep the native buttons and details elements, including collapsed state. */
+      & :is(.pf1.item-card,.pf1.chat-card,.pf1.action-card,.pf1.defense-card,.pf1.damage-card,
+             .pf2e.chat-card,.chat-card:is(.activation-card,.order-card,.bastion-card),.chat-card.item-card:not(.ordem-chat-card),
+             .roll-message:has(.bitd-header),.itemChat .chatItemContent,.spellChat,.kiTechChat,.kiSealChat,.itemChat) {
+        background: var(--lss-card-paper) !important;
+        color: var(--lss-ink) !important;
+        border-color: var(--lss-edge) !important;
+        & :is(.card-content,.card-footer,.details,.wrapper,.item-description,.itemDescription,.card-buttons,.description,.ability-desc,.roll-results) {
+          background-color: transparent !important;
+          color: var(--lss-ink) !important;
+        }
+        & :is(.card-header,.card-header .summary,.chatItemHeader,.roll-header,.roll-subheader,.cain-alter-ability-header) {
+          background: var(--lss-panel) !important;
+          color: var(--lss-card-name) !important;
+          border-color: var(--lss-edge) !important;
+        }
+        & :is(.card-header h3,.card-header h4,.card-header .title,.chatItemHeader span,.bitd-header,.roll-subheader h4,.cain-alter-ability-name) {
+          color: var(--lss-card-name) !important;
+          text-shadow: none !important;
+        }
+        & :is(.card-content,.card-footer,.item-description,.roll-results) :is(p,li:not(.pill),strong,em,label):not([style*="color"],.tag,.secret) {
+          color: inherit !important;
+        }
+        & :is(.card-buttons button,button[data-action],.pill,.tag:not(.rarity,.tag_primary)) {
+          background: var(--lss-panel) !important;
+          color: var(--lss-ink) !important;
+          border-color: var(--lss-edge) !important;
+          & :is(i,span:not(.tag)) { color: inherit !important; }
+        }
+        & :is(.card-buttons button,button[data-action]):enabled:is(:hover,:focus-visible) {
+          background: var(--lss-card-name) !important;
+          color: var(--lss-card-paper) !important;
+        }
+      }
+      & .roll-message:has(.bitd-header) {
+        & .bitd-header { background: var(--lss-panel) !important; }
+        padding: 6px 8px;
+        & :is(h3,h4,h5,p,.roll-dice,.roll-results,.item-description,.roll-header) { margin-block: 0 !important; }
+        & :is(.roll-results,.item-description,.roll-dice):not(:empty) { margin-top: 4px !important; }
+      }
+      & :is(.dx3rd-system,.dx3rd-info) {
+        background: var(--lss-stock,none),var(--lss-card-paper) !important;
+        color: var(--lss-ink) !important;
+        & :is(.dx3rd-system__text,.dx3rd-info__text) { color: inherit !important; }
+        &:is(.dx3rd-system--hp-damage,.dx3rd-system--enc-up,.dx3rd-system--status-apply,.dx3rd-info--error) { color: var(--lss-negative) !important; }
+        &:is(.dx3rd-system--hp-heal,.dx3rd-system--enc-down,.dx3rd-system--status-remove,.dx3rd-info--success) { color: var(--lss-positive) !important; }
+        &[class*="--focus-"] { color: var(--lss-notice) !important; }
+      }
+    }
+    body:is(.system-pf1,.system-pf2e) & > .message-content.lichsoma-system-payload {
+      background: var(--lss-card-paper) !important;
+      color: var(--lss-ink) !important;
+    }
+  }
+}
+
+body.lichsoma-speaker-theme-detective {--lss-paper-image:url("./paper/casefile.svg")}
+body.lichsoma-speaker-theme-detective :is(.lichsoma-conversation,.lichsoma-system-notice,.lichsoma-narrator-card,.dx3rd-info,.dx3rd-system):not(.lichsoma-merged) {
+  --lss-stock:linear-gradient(0deg,var(--lss-card-paper),#fff5dcb3 38%),var(--lss-paper-image) center/cover no-repeat;
+}
+html body.lichsoma-chat-log-export.lichsoma-speaker-theme-detective {background-image:linear-gradient(#eee4cdad,#eee4cdad),var(--lss-paper-image);background-size:cover;background-attachment:fixed;}
+
+/* The narration header is normally suppressed. Show only a deliberate portrait. */
+.chat-log > .chat-message.lichsoma-narrator-card:not(.lichsoma-merged) > .message-header:has(> .lichsoma-chat-portrait-container) {
+  display:flex !important;
+  justify-content:center;
+  & > :not(.lichsoma-chat-portrait-container) {display:none}
+}
+
+/* DX3rd sheet checks and items share one surface in live chat and offline logs.
+   Independent notices keep the outer paper and their semantic text colors. */
+@layer reset {
+  body.system-dx3rd-fvtt[class*="lichsoma-speaker-theme-"] :is(#chat-log,.chat-log) > li.chat-message {
+    --lss-dx-surface: var(--dx3rd-card-surface, var(--lss-card-paper));
+    &:is(body.lichsoma-speaker-theme-orbital *) { --lss-dx-surface: var(--ls-p-orbital-surface, #12243a); }
+    &:is(body.lichsoma-speaker-theme-gothic-horror *) { --lss-dx-surface: var(--ls-p-gothic-surface, #22232c); }
+    &:is(body.lichsoma-speaker-theme-fantasy *) { --lss-dx-surface: var(--ls-p-fantasy-surface, #241f39); }
+
+    & > .message-content > .dx3rd-box,
+    &.dx3rd-sheet-roll-message:not(.dx3rd-info-message) > .message-content {
+      --dx3rd-roll-background: linear-gradient(115deg, color-mix(in srgb, var(--lss-card-accent) 16%, transparent), transparent 67%), var(--lss-dx-surface);
+      background: var(--dx3rd-roll-background) !important;
+      border-radius: var(--lss-card-radius) !important;
+      border-color: var(--lss-card-line, var(--lss-edge)) !important;
+    }
+    &.dx3rd-sheet-roll-message:not(.dx3rd-info-message) > .message-content {
+      & .dx3rd-roll-judgment-label {
+        color: var(--dx3rd-card-muted, var(--lss-ink)) !important;
+        margin-bottom: 4px !important;
+      }
+    }
+    /* The core dice stylesheet isn't embedded in exported DX3rd rolls. */
+    & .message-content .dice-roll > .dice-result {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      & > :is(.dice-formula,.dice-total) {
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0;
+        min-height: 30px;
+        padding: 2px 4px;
+        border: 1px solid var(--lss-edge) !important;
+        border-radius: var(--lss-card-radius);
+        background: color-mix(in srgb,var(--lss-dx-surface) 90%,var(--lss-ink)) !important;
+        box-shadow: none !important;
+        color: var(--dx3rd-card-text,var(--lss-ink)) !important;
+        text-align: center;
+        line-height: 24px;
+        overflow-wrap: anywhere;
+      }
+      & > .dice-formula { font-size: 14px; }
+      & > .dice-total { font-size: 18px; font-weight: 700; }
+    }
+  }
+}

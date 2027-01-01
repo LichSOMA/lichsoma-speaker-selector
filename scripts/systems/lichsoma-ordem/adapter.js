@@ -1,7 +1,8 @@
 import {registerChatSystemModule} from '../../lichsoma-chat-system-registry.js';
 import {LICHSOMA_SYSTEM_PAYLOAD_CLASS} from '../../lichsoma-chat-payload-classifier.js';
 import {fetchTextAsset} from '../../lichsoma-shared-utils.js';
-import {initializeOrdemFonts, buildOrdemFontCSS, getOrdemFontSettings} from './fonts.js';
+import {markOrdemFonts} from './fonts.js';
+import {formatFonts} from '../../lichsoma-font-profiles.js';
 
 export const SYSTEM_ID = 'lichsoma-ordem';
 export const MESSAGE_CLASS = 'lichsoma-ordem-message';
@@ -31,6 +32,7 @@ export function prepareOrdemPresentation({message, element}, {exporting=false}={
         roll.classList.add(DICE_CLASS);
         roll.classList.remove('lichsoma-core-dice');
     }
+    markOrdemFonts(element, content);
     return false; // Keep the generic sender, portrait and merge pipeline.
 }
 
@@ -45,21 +47,24 @@ export async function buildOrdemExportCSS(fetchCSS = fetchTextAsset) {
         fetchCSS(CHAT_CSS, {label: 'LichSOMA Ordem chat theme CSS'})
     ]);
     if (assets.some(css => !String(css ?? '').trim())) throw new Error('LichSOMA Ordem export stylesheet missing');
-    return [buildOrdemFontCSS(getOrdemFontSettings()), ...assets].filter(Boolean).join('\n\n');
+    return assets.join('\n\n');
 }
 
 let initialized = false;
 export function initializeSystemAdapter() {
     if (initialized || game.system?.id !== SYSTEM_ID) return;
     initialized = true;
-    initializeOrdemFonts();
     registerChatSystemModule(SYSTEM_ID, {
         prepareLivePresentation: prepareOrdemPresentation,
         prepareExportPresentation: context => prepareOrdemPresentation(context, {exporting:true}),
         exportBodyClasses: () => [`system-${SYSTEM_ID}`]
     });
     Hooks.on(`${SYSTEM_ID}.renderChatMessage`, (message, html) => {
-        prepareOrdemPresentation({message, element: html?.jquery ? html[0] : html});
+        const element = html?.jquery ? html[0] : html;
+        prepareOrdemPresentation({message, element});
+        if (element?.classList.contains(MESSAGE_CLASS) && message?.isContentVisible !== false) formatFonts(element);
     });
-    Hooks.on('lichsoma-speaker-selector.chatLogExportAdditionalCSS', () => buildOrdemExportCSS());
+    Hooks.on('lichsoma-speaker-selector.chatLogExportSystemV1', register => register({
+        systemId: SYSTEM_ID, fallback: () => buildOrdemExportCSS()
+    }));
 }

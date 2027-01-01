@@ -1,19 +1,24 @@
 const MODULE_ID = 'lichsoma-speaker-selector';
 export const CHAT_THEME_SETTING = 'chatTheme';
 export const CHAT_THEMES = Object.freeze({
-    'dark-simple': 'SPEAKERSELECTOR.Settings.Theme.DarkSimple',
+    'simple-dark': 'SPEAKERSELECTOR.Settings.Theme.DarkSimple',
     'simple-light': 'SPEAKERSELECTOR.Settings.Theme.SimpleLight',
-    'retro-terminal': 'SPEAKERSELECTOR.Settings.Theme.RetroTerminal',
-    'terminal-red': 'SPEAKERSELECTOR.Settings.Theme.TerminalRed'
+    'terminal-green': 'SPEAKERSELECTOR.Settings.Theme.RetroTerminal',
+    'terminal-red': 'SPEAKERSELECTOR.Settings.Theme.TerminalRed',
+    'gothic-horror': 'SPEAKERSELECTOR.Settings.Theme.Gothic',
+    'detective': 'SPEAKERSELECTOR.Settings.Theme.Detective',
+    'neon': 'SPEAKERSELECTOR.Settings.Theme.Neon',
+    'fantasy': 'SPEAKERSELECTOR.Settings.Theme.Grimoire',
+    'orbital': 'SPEAKERSELECTOR.Settings.Theme.SciFi'
 });
 
 export function normalizeChatTheme(value) {
-    return Object.hasOwn(CHAT_THEMES, value) ? value : 'dark-simple';
+    return Object.hasOwn(CHAT_THEMES, value) ? value : 'simple-dark';
 }
 
 export function getChatTheme() {
     try { return normalizeChatTheme(game.settings.get(MODULE_ID, CHAT_THEME_SETTING)); }
-    catch { return 'dark-simple'; }
+    catch { return 'simple-dark'; }
 }
 
 export function getChatThemeClass(theme = getChatTheme()) {
@@ -41,7 +46,7 @@ export function registerChatThemeSetting() {
         name: 'SPEAKERSELECTOR.Settings.Theme.Name',
         hint: 'SPEAKERSELECTOR.Settings.Theme.Hint',
         scope: 'client', config: true, restricted: false, type: String,
-        choices: CHAT_THEMES, default: 'dark-simple',
+        choices: CHAT_THEMES, default: 'simple-dark',
         onChange: theme => applyChatTheme(theme)
     });
     Hooks.once('ready', () => applyChatTheme());

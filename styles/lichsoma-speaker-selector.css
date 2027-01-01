@@ -1,3 +1,4 @@
+/* !important 유지 사유 — 여러 규칙을 함께 낮추면 FVTT에서 계산값 변화 / 숨김·비활성 등 조건부 UI 상태 유지 */
 /* 스피커 셀렉터 스타일 */
 .lichsoma-speaker-selector {
     position: relative;
@@ -36,7 +37,7 @@
 }
 
 .lichsoma-speaker-selector .narrator-btn[aria-pressed="true"] i {
-    color: var(--color-warm-1) !important;
+    color: var(--color-warm-1);
 }
 
 /* notifications 영역에서는 스피커 선택기 숨기기 */

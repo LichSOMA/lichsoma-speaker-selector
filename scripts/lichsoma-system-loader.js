@@ -1,6 +1,7 @@
 const MODULE_ID = 'lichsoma-speaker-selector';
 
 const SYSTEM_ADAPTERS = {
+    bitd: {module: './systems/bitd/adapter.js', style: null},
     'lichsoma-ordem': {
         module: './systems/lichsoma-ordem/adapter.js',
         style: 'styles/systems/lichsoma-ordem/chat.css'

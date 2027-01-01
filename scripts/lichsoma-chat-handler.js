@@ -1,9 +1,10 @@
+import { rubyAt, rubyMatches } from './lichsoma-ruby.js';
 import { registerChatRenderProcessor } from './lichsoma-chat-render-pipeline.js';
 
 /**
  * LichSOMA Chat Handler
  * 채팅 메시지에서 마크다운 스타일 포맷팅 처리
- * - 루비 문자: [[텍스트|루비]]
+ * - 루비 문자: {{텍스트|루비}}
  * - 취소선: ~~텍스트~~
  * - 이탤릭: *텍스트*
  * - 볼드: **텍스트**
@@ -27,12 +28,6 @@ export class ChatRubyHandler {
         'pre',
         'ruby',
         'rt',
-        'b',
-        'strong',
-        'i',
-        'em',
-        's',
-        'del',
         '.inline-roll',
         '.dice-roll',
         '.dice-tooltip',
@@ -154,7 +149,7 @@ export class ChatRubyHandler {
      * @returns {boolean}
      */
     static _textMayNeedFormatting(text) {
-        return /\[\[|\*|~~/.test(text);
+        return /\{\{|\[\[|\*|~~/.test(text);
     }
 
     /**
@@ -204,7 +199,7 @@ export class ChatRubyHandler {
      * @returns {{ marker: string, index: number }|null}
      */
     static _findNextMarker(text, from) {
-        const markers = ['[[', '***', '**', '~~', '*'];
+        const markers = ['{{', '[[', '***', '**', '~~', '*'];
         let best = null;
 
         for (const marker of markers) {
@@ -231,13 +226,19 @@ export class ChatRubyHandler {
      * @returns {{ node: Node, nextIndex: number }|null}
      */
     static _parseMarkerAt(text, index, marker) {
-        if (marker === '[[') {
+        if (marker === '{{' || marker === '[[') {
             return this._parseRubyAt(text, index);
         }
 
         const close = marker;
         const contentStart = index + marker.length;
-        const closeIndex = text.indexOf(close, contentStart);
+        let closeIndex = text.indexOf(close, contentStart);
+        // A delimiter inside a ruby pair belongs to that pair.
+        for (const m of rubyMatches(text.slice(contentStart))) {
+            const start = contentStart + m.index;
+            if (closeIndex < start) break;
+            if (closeIndex < start + m[0].length) closeIndex = text.indexOf(close, start + m[0].length);
+        }
         if (closeIndex === -1) return null;
 
         const innerText = text.slice(contentStart, closeIndex);
@@ -267,32 +268,35 @@ export class ChatRubyHandler {
     }
 
     /**
-     * 루비 문자 처리: [[본문|루비]] -> <ruby>본문<rt>루비</rt></ruby>
+     * 루비 문자 처리: {{본문|루비}} -> <ruby>본문<rt>루비</rt></ruby>
      * @param {string} text
      * @param {number} index
      * @returns {{ node: Node, nextIndex: number }|null}
      */
     static _parseRubyAt(text, index) {
-        const contentStart = index + 2;
-        const closeIndex = text.indexOf(']]', contentStart);
-        if (closeIndex === -1) return null;
-
-        const inner = text.slice(contentStart, closeIndex);
-        const pipeIndex = inner.indexOf('|');
-        if (pipeIndex <= 0 || pipeIndex >= inner.length - 1) return null;
-
-        const body = inner.slice(0, pipeIndex);
-        const rtText = inner.slice(pipeIndex + 1);
-
+        const match = rubyAt(text, index);
+        if (!match) return null;
+        const [, body, rtText] = match;
         const ruby = document.createElement('ruby');
         ruby.className = 'lichsoma-ruby';
-        ruby.appendChild(this._parseInlineToFragment(body));
+        const base = this._parseInlineToFragment(body);
+        // Full-base emphasis also applies to the reading.
+        let outer = ruby;
+        let parent = base;
+        while (parent.childNodes.length === 1 && ['b','i','s'].includes(parent.firstChild.localName)) {
+            parent = parent.firstChild;
+        }
+        if (parent !== base) {
+            outer = base.firstChild;
+            ruby.append(...parent.childNodes);
+            parent.append(ruby);
+        } else ruby.append(base);
 
         const rt = document.createElement('rt');
         rt.textContent = rtText;
         ruby.appendChild(rt);
 
-        return { node: ruby, nextIndex: closeIndex + 2 };
+        return { node: outer, nextIndex: index + match[0].length };
     }
 
 

@@ -7,6 +7,7 @@ import { LichsomaChatDom } from './lichsoma-chat-dom.js';
 import { registerChatRenderProcessor } from './lichsoma-chat-render-pipeline.js';
 
 export class ChatReviser {
+    static _session = null;
     static _editingMessageId = null;
     static _overlayElement = null;
     static _overlayInputElement = null;
@@ -163,6 +164,7 @@ export class ChatReviser {
             this._stopEditingMode({ focusChatInput: false });
         }
 
+        this._session = { saving: false };
         this._editingMessageId = message.id;
 
         // 편집 대상 메시지에 하이라이트 클래스 추가
@@ -181,8 +183,9 @@ export class ChatReviser {
         const chatInput = this._getChatInput();
         if (!chatInput) {
             // chat-input이 아직 없으면 잠시 후 재시도
+            const pending = this._session;
             setTimeout(() => {
-                if (this._editingMessageId === message.id) {
+                if (pending === this._session) {
                     this._startEditingMode(message);
                 }
             }, 100);
@@ -219,7 +222,14 @@ export class ChatReviser {
         contentEditable.innerHTML = message.content || '';
 
         // Enter 키 이벤트 처리 (Enter: 저장, Shift+Enter: 줄바꿈)
+        let composing = false;
+        contentEditable.addEventListener('compositionstart', () => { composing = true; });
+        contentEditable.addEventListener('compositionend', () => { composing = false; });
         contentEditable.addEventListener('keydown', (ev) => {
+            if (composing || ev.isComposing || ev.keyCode === 229) {
+                ev.stopPropagation();
+                return;
+            }
             if (ev.key === 'Enter' && !ev.shiftKey) {
                 ev.preventDefault();
                 ev.stopPropagation();
@@ -250,6 +260,7 @@ export class ChatReviser {
 
         // 포커스 설정
         setTimeout(() => {
+            if (this._overlayElement !== overlay) return;
             contentEditable.focus();
 
             // 커서를 끝으로 이동
@@ -364,6 +375,7 @@ export class ChatReviser {
     // 수정 완료/취소 후 기본 채팅 입력창으로 포커스 복귀
     static _focusChatInput() {
         requestAnimationFrame(() => {
+            if (this._session) return;
             const chatInput = this._getChatInput();
             if (!chatInput) return;
 
@@ -387,22 +399,26 @@ export class ChatReviser {
             return;
         }
 
+        const session = this._session;
+        if (!session || session.saving) return;
+        session.saving = true;
         try {
-            // HTML 내용을 그대로 저장 (이미 HTML 형식)
-            await message.update({ content: newContent });
-
-            // 수정 모드 종료
-            this._stopEditingMode();
-
+            const result = await message.update({ content: newContent });
+            if (!result) throw new Error('Edit cancelled');
+            if (session !== this._session) return;
+            const editor = this._overlayElement?.querySelector('.lichsoma-chat-reviser-content');
+            if (!editor || editor.innerHTML === newContent) this._stopEditingMode();
             ui.notifications.info(game.i18n.localize('SPEAKERSELECTOR.ChatReviser.Notifications.Success'));
         } catch (e) {
-            // 오류 발생 시 알림
             ui.notifications.error(game.i18n.localize('SPEAKERSELECTOR.ChatReviser.Notifications.Error'));
+        } finally {
+            session.saving = false;
         }
     }
 
     // 수정 모드 종료
     static _stopEditingMode({ focusChatInput = true } = {}) {
+        this._session = null;
         // 편집 하이라이트 제거
         try {
             if (this._editingMessageId) {
@@ -431,7 +447,7 @@ export class ChatReviser {
     // ESC 키로 수정 취소
     static _setupEscapeHandler() {
         $(document).on('keydown.lichsoma-chat-reviser-escape', (ev) => {
-            if (ev.key === 'Escape' && this._editingMessageId) {
+            if (!ev.originalEvent?.isComposing && ev.key === 'Escape' && this._editingMessageId) {
                 ev.stopPropagation();
                 this._stopEditingMode();
             }

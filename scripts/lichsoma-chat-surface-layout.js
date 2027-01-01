@@ -1,5 +1,39 @@
 import { LichsomaChatDom } from './lichsoma-chat-dom.js';
 
+// v14 reparents the same prose-mirror element on expansion and tab activation.
+// Until "open", disconnecting it cannot destroy its still-pending editor view.
+// Keep the original core method and defer only overlapping requests on this chat.
+export function guardComposerMoves(chat) {
+    const toggle = chat?._toggleNotifications;
+    if (typeof toggle !== 'function' || toggle.lichsomaGuarded) return;
+    let pending = null;
+    function guarded(...args) {
+        if (this !== chat || chat.popout?.rendered || args[0]?.closing) return toggle.apply(this, args);
+        const input = document.getElementById('chat-message');
+        if (!input?.matches('prose-mirror')) return toggle.apply(this, args);
+        if (pending?.input === input) {
+            pending.next = args;
+            return;
+        }
+        const result = toggle.apply(this, args);
+        if (!input.isConnected || input.querySelector('.ProseMirror')) return result;
+        const move = pending = {input};
+        const finish = () => {
+            clearTimeout(move.timer);
+            input.removeEventListener('open', finish);
+            if (pending !== move) return;
+            pending = null;
+            if (move.next && input.isConnected && chat.rendered) guarded.apply(chat, move.next);
+        };
+        input.addEventListener('open', finish, {once:true});
+        // An extension can cancel editor activation. Never leave the UI locked.
+        move.timer = setTimeout(finish, 250);
+        return result;
+    }
+    guarded.lichsomaGuarded = true;
+    chat._toggleNotifications = guarded;
+}
+
 /** Adjust only the background; message and composer geometry remain untouched. */
 export class ChatSurfaceLayout {
     static _initialized = false;
@@ -15,7 +49,11 @@ export class ChatSurfaceLayout {
         for (const hook of ['renderChatLog', 'renderChatLogV2', 'renderSidebarTab', 'closeChatLog', 'updateSetting']) {
             Hooks.on(hook, () => this.schedule());
         }
-        Hooks.once('ready', () => this.schedule());
+        Hooks.once('ready', () => {
+            if (game.release?.generation === 14) guardComposerMoves(ui.chat);
+            this.schedule();
+        });
+        Hooks.on('renderChatInput', () => this.schedule());
         window.addEventListener('resize', () => this.schedule());
         this.schedule();
     }
@@ -51,7 +89,9 @@ export class ChatSurfaceLayout {
             this._resize = new ResizeObserver(() => this.schedule());
             targets.forEach(target => this._resize.observe(target));
             if (root) {
-                this._mutation = new MutationObserver(() => this.schedule());
+                this._mutation = new MutationObserver(records => {
+                    if (records.some(({target}) => !target.closest?.('.chat-log, .ProseMirror'))) this.schedule();
+                });
                 this._mutation.observe(root, { childList: true, subtree: true });
             }
         }

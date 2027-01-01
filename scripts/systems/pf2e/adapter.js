@@ -1,3 +1,5 @@
+import {collectCardRules} from '../card-css.js';
+import {markCardRoles} from '../card-roles.js';
 import { registerChatSystemModule } from '../../lichsoma-chat-system-registry.js';
 import { LICHSOMA_SYSTEM_PAYLOAD_CLASS } from '../../lichsoma-chat-payload-classifier.js';
 import { fetchTextAsset } from '../../lichsoma-shared-utils.js';
@@ -57,6 +59,12 @@ function markPf2eSystemPayload(element) {
     if (!messageContent.querySelector(PF2E_CONTENT_PAYLOAD_SELECTOR)) return false;
 
     messageContent.classList.add(LICHSOMA_SYSTEM_PAYLOAD_CLASS);
+    markCardRoles(messageContent, {
+        title: '.card-header h3,.card-header h4,.card-header .name,.action-content strong',
+        body: '.chat-card,.card-content,.card-buttons button,.tag,.roll-note',
+        dice: '.dice-roll,.damage-roll,.damage-total,.fake-inline-roll',
+        ignore: '.action-glyph,.icon-pf,.pf2-icon'
+    });
     return true;
 }
 
@@ -93,10 +101,61 @@ function prepareLivePresentation({ element }) {
     return false;
 }
 
+// Reproduce the public, expanded text without depending on PF2e click handlers.
 function prepareExportPresentation({ element }) {
     removePf2eNativeHeaderDecoration(element);
     markPf2eSystemPayload(element);
+    const content = getMessageContent(element);
+    if (content) {
+        for (const panel of content.querySelectorAll(':is(.description,.card-content)[data-auto-collapse].collapsed')) {
+            if (panel.closest('[hidden],[aria-hidden="true"],[data-concealed]')) continue;
+            panel.classList.remove('collapsed');
+            if (panel.dataset.action === 'expand-description') {
+                panel.removeAttribute('data-action');
+                panel.removeAttribute('data-tooltip');
+            }
+            if (panel.nextElementSibling?.matches('.shadow')) panel.nextElementSibling.remove();
+        }
+        // This is an empty, interactive tooltip container in a damage message.
+        content.querySelectorAll('.hover-content.select-shield').forEach(node => node.remove());
+    }
+    // Glyphs can also occur in the action title above the card.
+    for (const glyph of element.querySelectorAll('.action-glyph')) {
+        glyph.dataset.lichsomaFont = 'ignore';
+        if (!actionFontCss && !glyph.childElementCount) {
+            glyph.textContent = actionText(glyph.textContent);
+            glyph.classList.add('lss-text-action');
+        }
+    }
     return false;
+}
+
+function actionText(value) {
+    // Both older letter codes and current numeric glyphs occur in chat history.
+    const symbols = { A: '◆', D: '◆◆', T: '◆◆◆', 1: '◆', 2: '◆◆', 3: '◆◆◆', F: '◇', R: '↶' };
+    const code = value.trim();
+    return /^[ADTF123R, /–-]+$/.test(code) ? code.replace(/[ADTF123R]/g, key => symbols[key]) : value;
+}
+
+// Only copy the installed action face into this export, never into the module.
+let actionFontCss = '';
+async function loadActionFont() {
+    try {
+        const response = await fetch('systems/pf2e/fonts/pathfinder-2e-actions.woff2', {
+            mode: 'same-origin', signal: AbortSignal.timeout(5000)
+        });
+        if (!response.ok) throw new Error('Missing PF2e action font');
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.length > 65536 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'wOF2') {
+            throw new Error('Unexpected PF2e action font');
+        }
+        await new FontFace('Pathfinder2eActions', bytes).load();
+        const data = btoa(String.fromCharCode(...bytes));
+        return '@font-face{font-family:"Pathfinder2eActions";src:url("data:font/woff2;base64,' + data + '") format("woff2")}';
+    } catch (error) {
+        console.warn('[lichsoma-speaker-selector] Using text symbols for PF2e actions.', error);
+        return '';
+    }
 }
 
 function isPf2eStylesheet(sheet) {
@@ -107,17 +166,12 @@ function isPf2eStylesheet(sheet) {
 function isPf2eChatCssText(cssText) {
     const text = String(cssText || '');
     if (!text) return false;
-    if (/^\s*@font-face\b/i.test(text)) return true;
+    if (/^\s*@font-face\b/i.test(text)) return !/Pathfinder2eActions/i.test(text);
     return PF2E_EXPORT_SELECTOR_HINTS.some((hint) => text.includes(hint));
 }
 
 function filterPf2eChatCssRules(rules) {
-    const parts = [];
-    for (const rule of Array.from(rules || [])) {
-        const cssText = rule?.cssText || '';
-        if (isPf2eChatCssText(cssText)) parts.push(cssText);
-    }
-    return parts.join('\n');
+    return collectCardRules(rules, isPf2eChatCssText);
 }
 
 function filterPf2eChatCssText(css) {
@@ -150,7 +204,7 @@ function collectLoadedPf2eChatCss() {
 
 function rewritePf2eCssUrls(css) {
     if (!css) return '';
-    const base = `${window.location.origin}/systems/pf2e/styles/`;
+    const base = new URL('systems/pf2e/styles/', document.baseURI).href;
 
     return String(css).replace(/url\(\s*(['"]?)(?!data:|https?:|\/\/|#)([^'")]+)\1\s*\)/gi, (_match, _quote, rawUrl) => {
         const value = String(rawUrl || '').trim();
@@ -198,17 +252,27 @@ async function fetchPf2eLogExportAdditionalCss() {
         }
 
         systemCss = rewritePf2eCssUrls(systemCss);
-        const moduleCss = await fetchTextAsset(PF2E_MODULE_EXPORT_CSS_PATH, { label: 'PF2e export CSS' });
+        const [moduleCss, fontCss] = await Promise.all([
+            fetchTextAsset(PF2E_MODULE_EXPORT_CSS_PATH, { label: 'PF2e export CSS' }),
+            loadActionFont()
+        ]);
+        actionFontCss = fontCss;
         const variableSnapshot = buildPf2eExportVariableSnapshot(`${systemCss}\n${moduleCss}`);
 
         return [
+            actionFontCss,
             systemCss ? `/* --- PF2e chat CSS collected from systems/pf2e/styles/pf2e.css --- */\n${systemCss}` : '',
             variableSnapshot ? `/* --- PF2e/Foundry variables used by the collected chat CSS --- */\n${variableSnapshot}` : '',
             moduleCss ? `/* --- pf2e/export.css --- */\n${moduleCss}` : ''
         ].filter(Boolean).join('\n\n');
     })();
 
-    return exportCssPromise;
+    try {
+        return await exportCssPromise;
+    } finally {
+        // Retry transient loading failures on the next export.
+        if (!actionFontCss) exportCssPromise = null;
+    }
 }
 
 let initialized = false;

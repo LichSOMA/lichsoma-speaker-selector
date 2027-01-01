@@ -1,4 +1,8 @@
+// Generated from standalone-build/src/lichsoma-speaker-selector by build.mjs
+import { narratorPortrait, combatRole } from './lichsoma-chat-merge-meta.js';
+import { stripRuby } from './lichsoma-ruby.js';
 import * as speakerSettings from './lichsoma-speaker-settings.js';
+import {formatFonts} from './lichsoma-font-profiles.js';
 import {createSpeakerFonts} from './lichsoma-speaker-fonts.js';
 import {createActorGridController} from './lichsoma-speaker-grid.js';
 import {createNarratorController} from './lichsoma-narrator-controller.js';
@@ -123,7 +127,10 @@ export class SpeakerSelector {
         if (!senderElement?.length) return;
         const el = senderElement[0];
         if (!el) return;
-        el.textContent = name || '';
+        // Some systems place roll context inside the sender itself. Keep the original nodes and listeners.
+        const keep = [...el.children].filter(child => child.matches('.flavor-text,.whisper-to,button,[role=button]')
+            || child.querySelector('.flavor-text,.whisper-to,button,[role=button]'));
+        el.replaceChildren(name || '', ...keep);
     }
 
     static _getShowPortraitSetting() {
@@ -161,7 +168,7 @@ export class SpeakerSelector {
 
         if (message.author?.id) messageElement.dataset.authorId = message.author.id;
 
-        const headerElement = messageElement.querySelector('.message-header');
+        const headerElement = messageElement.querySelector(':scope > .message-header');
         const actorId = flags.actorId || message.speaker?.actor || null;
         if (headerElement && actorId) headerElement.dataset.actorId = actorId;
 
@@ -176,6 +183,7 @@ export class SpeakerSelector {
         // senderAlias persisted with the message; otherwise retain the core-rendered alias.
         const storedAlias = flags.senderAlias;
         const senderElement = this._getSenderElement($html);
+        if (senderElement.length) senderElement[0].dataset.lichsomaFont ??= 'header';
         if (storedAlias && senderElement.length) {
             this._setSenderElementDisplayName(senderElement, storedAlias);
         } else if (message.speaker?.actor && senderElement.length) {
@@ -184,14 +192,15 @@ export class SpeakerSelector {
         }
         this._applyUserColorToSender(message, $html);
 
-        if (this._getShowPortraitSetting()) {
+        // Export header layout must survive omission of the speaker image.
+        headerElement?.classList.add('lichsoma-chat-header');
+        if (this._getShowPortraitSetting() && this._usesSpeakerPortrait(message, messageElement)) {
             try {
                 const portraitData = await this._getMessageImage(message);
                 if (portraitData?.src && headerElement) {
                     headerElement.querySelectorAll('.lichsoma-chat-portrait-container').forEach((el) => el.remove());
                     const portraitContainer = this._createPortraitElement(message, portraitData.src, portraitData);
                     headerElement.insertBefore(portraitContainer, headerElement.firstChild || null);
-                    headerElement.classList.add('lichsoma-chat-header');
                 }
             } catch (_error) {
                 // Export keeps the core message usable even when portrait resolution fails.
@@ -266,7 +275,7 @@ export class SpeakerSelector {
             const flags = message.flags?.['lichsoma-speaker-selector'] || {};
             
             // speaker가 actor라면 헤더에 data-actor-id 추가
-            const headerElement = $html.find('.message-header');
+            const headerElement = $html.children('.message-header');
             if (headerElement.length) {
                 const actorId = flags.actorId || message.speaker?.actor || null;
                 if (actorId) {
@@ -301,7 +310,7 @@ export class SpeakerSelector {
                                 const character = game.user.character instanceof Actor 
                                     ? game.user.character 
                                     : game.actors.get(game.user.character);
-                                if (character) {
+                                if (this._canSelectActor(character)) {
                                     speakerData = this._buildActorSpeakerData(character);
                                 }
                             }
@@ -317,7 +326,7 @@ export class SpeakerSelector {
                         const character = game.user.character instanceof Actor 
                             ? game.user.character 
                             : game.actors.get(game.user.character);
-                        if (character) {
+                        if (this._canSelectActor(character)) {
                             speakerData = this._buildActorSpeakerData(character);
                         }
                     }
@@ -400,6 +409,9 @@ export class SpeakerSelector {
             return;
         }
 
+        // Font runs are compiled before the optional async portrait adds its header class.
+        senderElement[0].dataset.lichsomaFont ??= 'header';
+
         // 스피커 수정 기능은 actor가 없는 OOC/유저 발화도 수정할 수 있으므로,
         // actor 존재 여부보다 저장된 senderAlias를 먼저 적용한다.
         const storedAlias = message.flags?.['lichsoma-speaker-selector']?.senderAlias;
@@ -444,7 +456,7 @@ export class SpeakerSelector {
                 
                 if (alwaysUseCharacter || isCharacterSelected) {
                     // 메시지 센더 이름을 캐릭터 이름으로 수정
-                    senderElement.text(character.name);
+                    this._setSenderElementDisplayName(senderElement, character.name);
                     // 유저 색상 적용
                     this._applyUserColorToSender(message, html);
                     return;
@@ -458,7 +470,7 @@ export class SpeakerSelector {
             const selectedActorId = this._selectedSpeaker.replace('actor:', '');
             if (selectedActorId === actorId) {
                 // 메시지 센더 이름을 액터 이름으로 수정
-                senderElement.text(actor.name);
+                this._setSenderElementDisplayName(senderElement, actor.name);
             }
         }
         
@@ -482,7 +494,8 @@ export class SpeakerSelector {
         if (userColor) {
             // Keep the author's configured header color, including delete-hover.
             senderElement[0].style.setProperty('--lichsoma-sender-color', userColor);
-            senderElement[0].style.setProperty('color', 'var(--lichsoma-sender-color)', 'important');
+            senderElement[0].style.setProperty('--lss-author-ink', userColor);
+            senderElement[0].style.setProperty('color', 'var(--lss-card-ink, var(--lichsoma-sender-color))', 'important');
         }
     }
     
@@ -490,7 +503,7 @@ export class SpeakerSelector {
     static _processNarratorChatCard(message, $html) {
         // 나레이터 채팅 카드 설정 확인
         const narratorChatCard = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_CHAT_CARD);
-        if (!narratorChatCard) return;
+        if (!narratorChatCard && !message.flags?.['lichsoma-speaker-selector']?.explicitDesc) return;
         
         // 나레이터 모드에서 생성된 메시지인지 확인 (플래그 확인)
         const flags = message.flags?.['lichsoma-speaker-selector'] || {};
@@ -533,9 +546,9 @@ export class SpeakerSelector {
         const $root = html.jquery ? html : $(html);
         const messageElement = LichsomaChatDom.getChatMessageElement($root);
         if (ChatSystemBridge.presentation.isNativeHeader(null, messageElement)) return $();
-        const customSender = $root.find('.message-sender[data-lichsoma-sender="true"]');
+        const customSender = $root.children('.message-header').children('.message-sender[data-lichsoma-sender="true"]');
         if (customSender.length) return customSender;
-        return $root.find('.message-sender').first();
+        return $root.children('.message-header').children('.message-sender').first();
     }
 
     static async _addPortraitToMessage(message, html, data) {
@@ -543,6 +556,10 @@ export class SpeakerSelector {
 
         // 설정이 꺼져있으면 종료
         if (!this._getShowPortraitSetting()) return;
+        if (!this._usesSpeakerPortrait(message, LichsomaChatDom.getChatMessageElement(html))) {
+            html.children('.message-header').removeClass('lichsoma-chat-header').find('.lichsoma-chat-portrait-container').remove();
+            return;
+        }
         
         // 처리할 메시지 타입 확인
         const messageStyle = message.style;
@@ -591,7 +608,7 @@ export class SpeakerSelector {
         if (!portraitData || !portraitData.src) return;
         const imgSrc = portraitData.src;
 
-        const header = html.find('.message-header');
+        const header = html.children('.message-header');
         if (!header.length) return;
 
         // 기존 포트레잇 제거 (중복 방지)
@@ -1089,6 +1106,21 @@ export class SpeakerSelector {
         return { scale, ax, ay };
     }
 
+    // Shared by live rendering, sender refresh and the standalone HTML exporter.
+    static _usesSpeakerPortrait(message, element) {
+        const flags = message.flags ?? {};
+        const local = flags['lichsoma-speaker-selector'] ?? {};
+        const dx = flags['dx3rd-fvtt'] ?? flags.dx3rd;
+        const contains = selector => element?.querySelector(':scope > .message-content > ' + selector);
+        if (flags['lichsoma-quest-tracker']?.kind || contains(':is(.lqt-chat,.dx3rd-system)') || combatRole(message, element) === 'phase' || dx?.systemChat) return false;
+        if (local.isNarratorMode || contains('.narrator-card')) {
+            return !!narratorPortrait(message);
+        }
+        if (message.speaker?.actor || message.speaker?.token || message.rolls?.length ||
+            dx?.sheetRollKind || dx?.sheetJudgmentLabel) return true;
+        return !(dx?.infoChat || contains(':is(.dx3rd-info,.cain-alter-track-notice-wrap,.cain-alter-track-notice-card)'));
+    }
+
     static async _getMessageImage(message) {
         const speaker = message.speaker || {};
         const flags = message.flags?.['lichsoma-speaker-selector'] || {};
@@ -1097,7 +1129,9 @@ export class SpeakerSelector {
         let img = null;
 
         // 최우선: 저장된 플래그의 portraitSrc (새로 고침 시 저장된 이미지 주소 사용)
-        if (flags.portraitSrc) {
+        if (flags.isNarratorMode && narratorPortrait(message)) {
+            img = narratorPortrait(message);
+        } else if (flags.portraitSrc) {
             img = flags.portraitSrc;
         }
 
@@ -1199,10 +1233,10 @@ export class SpeakerSelector {
     }
 
     static _normalizeChatInputComparableText(text) {
-        return this._htmlToPlainText(text)
+        return stripRuby(this._htmlToPlainText(text)
             .replace(/\u00a0/g, ' ')
             .replace(/[\u200B-\u200D\uFEFF]/g, '')
-            .replace(/\[\[([^|\]]+?)\|[^\]]+?\]\]/g, '$1')
+        )
             .replace(/\*\*\*([^*]+?)\*\*\*/g, '$1')
             .replace(/\*\*([^*]+?)\*\*/g, '$1')
             .replace(/\*([^*]+?)\*/g, '$1')
@@ -1364,7 +1398,22 @@ export class SpeakerSelector {
         });
     }
 
-    // 채팅 입력 필드 포커스 핸들러
+    static _playComposerSend(chatInput) {
+        const scope = '#chat-message, prose-mirror[name="message"], .chat-input';
+        const input = document.activeElement?.closest(scope) || chatInput?.closest?.(scope);
+        if (!input?.isConnected || !input.animate || !input.closest('#chat.chat-sidebar,#chat-popout,.chat-popout,#chat-notifications')) return;
+        const themed = name => document.body.classList.contains('lichsoma-speaker-theme-' + name);
+        if (themed('gothic-horror')) {
+            input.animate([{boxShadow:'inset 0 0 24px #8f132458'}, {}], {duration:320, easing:'ease-out'});
+            return;
+        }
+        const crt = themed('terminal-green') || themed('terminal-red');
+        if (crt || themed('orbital') || themed('fantasy')) {
+            input.animate([{'--lss-sweep':'-40%'}, {'--lss-sweep':'140%'}],
+                crt ? {duration:180, easing:'steps(6)'} : {duration:440, easing:'ease-out'});
+        }
+    }
+
     static _handleChatInputFocus(event) {
         SpeakerSelector._fromChatInput = true;
         SpeakerSelector._markChatInputPending(event?.target);
@@ -1417,7 +1466,6 @@ export class SpeakerSelector {
         if (event.key !== 'ArrowUp' || !event.shiftKey) return;
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (!LichsomaChatDom.isInChatForm(event.target) && !event.target?.closest?.('#chat-message, prose-mirror[name="message"]')) return;
-        if (!game.settings.get('lichsoma-speaker-selector', SpeakerSelector.SETTINGS.NARRATOR_CHAT_CARD)) return;
         event.preventDefault();
         SpeakerSelector._insertDescSlashPrefixIntoChatInput();
         SpeakerSelector._markChatInputPending(event.target, { delayMs: 25 });
@@ -1484,7 +1532,13 @@ export class SpeakerSelector {
 
         const $messageElement = $(element);
         const systemHandled = ChatSystemBridge.presentation.prepareLive(message, element, { host: this, portraitSrc });
-        if (!systemHandled) this._fixMessageSenderName(message, $messageElement);
+        if (!systemHandled) {
+            this._fixMessageSenderName(message, $messageElement);
+            // A post-render alias/portrait refresh can replace the script spans
+            // created by the chat pipeline. Only reprocess our own sender.
+            const sender = LichsomaChatDom.getMessageSender(element);
+            if (sender?.dataset.lichsomaFont === 'header') formatFonts(sender, true);
+        }
     }
 
     static async _refreshRenderedMessageSpeakerPresentation(message, { portraitSrc = null } = {}) {
@@ -1527,6 +1581,17 @@ export class SpeakerSelector {
 
     // 스피커 셀렉터 설정
     static setupSpeakerSelector() {
+        const refresh = () => {
+            this._syncSpeakerSelection(this._selectedSpeaker);
+            this._renderSpeakerSelector(document);
+        };
+        Hooks.on('updateActor', (actor, change) => {
+            if ('ownership' in change || 'name' in change) refresh();
+        });
+        Hooks.on('deleteActor', refresh);
+        Hooks.on('updateUser', (user, change) => {
+            if (user.id === game.user.id && ('character' in change || 'role' in change)) refresh();
+        });
         // 채팅 로그 렌더링 시 스피커 셀렉터 추가
         Hooks.on('renderChatLog', (app, html, data) => {
             this._renderSpeakerSelector(html);
@@ -1584,6 +1649,30 @@ export class SpeakerSelector {
         });
 
         // ready 훅에서 초기 렌더링은 모듈 초기화 부분에서 처리
+    }
+
+    static _canSelectActor(actor) {
+        return !!actor && (game.user.isGM || actor.isOwner || actor.testUserPermission(game.user, 'OWNER'));
+    }
+
+    static _syncSpeakerSelection(value, selector = null) {
+        let actorId = null;
+        if (value === 'character') actorId = game.user.character?.id ?? game.user.character;
+        else if (value?.startsWith('actor:')) actorId = value.slice(6);
+        if ((value === 'character' || value?.startsWith('actor:')) &&
+            !this._canSelectActor(game.actors.get(actorId))) {
+            value = '';
+            actorId = null;
+        }
+        this._selectedSpeaker = value || '';
+        const active = actorId ? ActorEmotions.restoreEmotionForActor(actorId) : false;
+        if (!actorId) ActorEmotions.clearEmotion();
+        const roots = selector ? [selector] : document.querySelectorAll('.lichsoma-speaker-selector');
+        for (const root of roots) {
+            const select = root.querySelector('.speaker-dropdown');
+            if (select) select.value = this._selectedSpeaker;
+            root.querySelector('.emotion-btn')?.classList.toggle('active', active);
+        }
     }
 
     // 스피커 셀렉터 렌더링
@@ -1680,12 +1769,12 @@ export class SpeakerSelector {
             }
             
             const actorEntries = [];
-            if (assignedCharacter) actorEntries.push({ actor: assignedCharacter, value: 'character' });
+            if (this._canSelectActor(assignedCharacter)) actorEntries.push({ actor: assignedCharacter, value: 'character' });
 
             if (!game.user.isGM) {
                 const ownedActors = game.actors.filter(actor => {
                     if (actor.id === assignedCharacterId) return false;
-                    return actor.isOwner || actor.testUserPermission(game.user, 'OWNER');
+                    return this._canSelectActor(actor);
                 });
                 ownedActors.forEach(actor => actorEntries.push({ actor, value: `actor:${actor.id}` }));
             } else {
@@ -1735,47 +1824,19 @@ export class SpeakerSelector {
             dropdown.children(':not(:first)').remove();
             dropdown.append(newOptions);
             
-            // 현재 선택 값 복원
-            if (currentValue) {
-                dropdown.val(currentValue);
-            }
+            dropdown.val(currentValue || '');
+            this._syncSpeakerSelection(dropdown.val(), dropdown[0].closest('.lichsoma-speaker-selector'));
         };
         
-        selectorHTML.find('.speaker-dropdown').on('mousedown', updateDropdownOptions);
-        selectorHTML.find('.speaker-dropdown').on('focus', updateDropdownOptions);
-        
-        // 스피커 드롭다운 변경 이벤트 설정
-        selectorHTML.find('.speaker-dropdown').on('change', (e) => {
-            const selectedValue = $(e.target).val();
-            this._selectedSpeaker = selectedValue;
-            
-            // 스피커 변경 시 해당 액터의 저장된 감정 복원 (있으면)
-            let actorId = null;
-            if (selectedValue && selectedValue !== 'ooc' && selectedValue !== 'character') {
-                if (selectedValue.startsWith('actor:')) {
-                    actorId = selectedValue.replace('actor:', '');
-                } else if (selectedValue.startsWith('character:')) {
-                    actorId = selectedValue.replace('character:', '');
-                }
-            } else if (selectedValue === 'character' && game.user.character) {
-                actorId = game.user.character instanceof Actor ? game.user.character.id : game.user.character;
-            }
-            
-            if (actorId) {
-                const hasEmotion = ActorEmotions.restoreEmotionForActor(actorId);
-                if (hasEmotion) {
-                    selectorHTML.find('.emotion-btn').addClass('active');
-                } else {
-                    selectorHTML.find('.emotion-btn').removeClass('active');
-                }
-            } else {
-                ActorEmotions.clearEmotion();
-                selectorHTML.find('.emotion-btn').removeClass('active');
-            }
-            
-            // 드롭다운 업데이트 (감정 표시)
-            this._updateSpeakerDropdown();
-        });
+        const bindDropdown = root => {
+            const dropdown = root.find('.speaker-dropdown');
+            dropdown.off('.lssSpeaker')
+                .on('mousedown.lssSpeaker focus.lssSpeaker', updateDropdownOptions)
+                .on('change.lssSpeaker', e => this._syncSpeakerSelection(e.currentTarget.value));
+            dropdown.val(this._selectedSpeaker || '');
+            this._syncSpeakerSelection(dropdown.val(), root[0]);
+        };
+        bindDropdown(selectorHTML);
         
         // 감정 버튼 클릭 이벤트 설정
         selectorHTML.find('.emotion-btn').on('click', (e) => {
@@ -1852,29 +1913,10 @@ export class SpeakerSelector {
                         // 나레이터 모드 상태에 따라 버튼 활성화
                         const $existingBtn = $existingSelector.find('.narrator-btn');
                         $existingBtn.attr('aria-pressed', this._narratorModeActive ? 'true' : 'false');
-                        
-                        // 스피커 드롭다운 옵션 업데이트 (스피커 설정 그리드 변경 포함)
-                        const $dropdown = $existingSelector.find('.speaker-dropdown');
-                        const currentValue = $dropdown.val();
-                        $dropdown.children(':not(:first)').remove();
-                        $dropdown.append(generateOptions());
-                        $dropdown.off('mousedown focus').on('mousedown', updateDropdownOptions).on('focus', updateDropdownOptions);
-                        
-                        // 스피커 드롭다운 변경 이벤트 재설정
-                        $dropdown.off('change').on('change', (e) => {
-                            const selectedValue = $(e.target).val();
-                            this._selectedSpeaker = selectedValue;
-                        });
-                        
-                        // 저장된 스피커 선택 값 복원 (옵션이 존재하는 경우에만)
-                        if (this._selectedSpeaker && $dropdown.find(`option[value="${this._selectedSpeaker}"]`).length > 0) {
-                            $dropdown.val(this._selectedSpeaker);
-                        } else {
-                            // 선택한 옵션이 더 이상 존재하지 않으면 빈 값으로 초기화
-                            $dropdown.val('');
-                            this._selectedSpeaker = '';
-                        }
                     }
+                    $existingSelector.find('.speaker-dropdown').children(':not(:first)').remove();
+                    $existingSelector.find('.speaker-dropdown').append(generateOptions());
+                    bindDropdown($existingSelector);
                     this._isRenderingSelector = false;
                     return;
                 } else {
@@ -2058,6 +2100,12 @@ export class SpeakerSelector {
                 return;
             }
             
+            // Preserve the original DX3rd subject even if the display setting hides its token.
+            if (globalThis.DX3rdRefs && doc.speaker?.token && !doc.flags?.['dx3rd-fvtt']?.sourceRef) {
+                const ref = DX3rdRefs.source(doc);
+                if (ref?.startsWith('Scene.')) doc.updateSource({ 'flags.dx3rd-fvtt.sourceRef': ref });
+            }
+
             // 채팅 입력 필드가 포커스되어 있고, 입력 필드의 값이 메시지 내용과 일치하면 _fromChatInput을 true로 설정
             // (↑ 키로 이전 메시지 불러올 때 대응)
             const chatInput = this._getChatInputElement();
@@ -2072,7 +2120,7 @@ export class SpeakerSelector {
             const plainChatInputValue = chatInputValue.trim();
             // Determine the origin before changing content. A draft must never
             // replace a message created independently by a sheet or macro.
-            this._fromChatInput = this._isMessageFromChatInput(messageContent, chatInput, userId);
+            this._fromChatInput = this._isMessageFromChatInput(messageContent, chatInput, userId) || options?.lichsomaDesc === true;
             
             // 채팅 입력으로 제출한 "---"만 <hr>로 변환한다.
             // 입력 필드 값과 원본 메시지 내용 모두 확인
@@ -2132,7 +2180,7 @@ export class SpeakerSelector {
                                 const character = game.user.character instanceof Actor 
                                     ? game.user.character 
                                     : game.actors.get(game.user.character);
-                                if (character) {
+                                if (this._canSelectActor(character)) {
                                     speakerData = this._buildActorSpeakerData(character);
                                     needsSpeakerUpdate = true;
                                 }
@@ -2146,7 +2194,7 @@ export class SpeakerSelector {
                         const character = game.user.character instanceof Actor 
                             ? game.user.character 
                             : game.actors.get(game.user.character);
-                        if (character) {
+                        if (this._canSelectActor(character)) {
                             speakerData = this._buildActorSpeakerData(character);
                             needsSpeakerUpdate = true;
                         }
@@ -2176,44 +2224,20 @@ export class SpeakerSelector {
             const plainTextForDesc = (tempDivForDesc.textContent || tempDivForDesc.innerText || '').trim();
             const descCmdMatch = plainTextForDesc.match(/^\/desc(?:\s+(.*))?$/is);
             
-            if (descCmdMatch) {
-                // 나레이터 채팅 카드 설정 확인
-                const narratorChatCard = game.settings.get('lichsoma-speaker-selector', this.SETTINGS.NARRATOR_CHAT_CARD);
-                if (narratorChatCard) {
-                    const descRemovedText = (descCmdMatch[1] || '').trim();
-                    
-                    if (descRemovedText) {
-                        // HTML 태그가 있는 경우 처리
-                        let processedContent = content;
-                        if (content.includes('/desc')) {
-                            processedContent = content.replace(/\/desc\s*/i, '');
-                        } else {
-                            processedContent = descRemovedText;
-                        }
-                        
-                        // narrator-card로 감싸기 (이미 감싸져 있지 않은 경우에만)
-                        if (!processedContent.includes('narrator-card')) {
-                            processedContent = `<div class="narrator-card">${processedContent}</div>`;
-                        }
-                        
-                        data.content = processedContent;
-                        if (doc) {
-                            doc.updateSource({ content: processedContent });
-                        }
-                        
-                        // OOC로 설정 (나레이터 카드이므로)
-                        const narratorSpeakerData = this._buildOocSpeakerData(game.user);
-                        // 이미지 주소 계산 및 플래그에 저장
-                        const portraitData = this._getMessageImageSync(narratorSpeakerData, userId);
-                        const actorId = narratorSpeakerData.actor || null;
-                        // 나레이터 카드로 처리된 메시지임을 표시하는 플래그 추가
-                        const extraFlags = { portraitSrc: portraitData.src, userId, actorId, isNarratorMode: true };
-                        this._applySpeakerData(doc, data, narratorSpeakerData, extraFlags);
-                        return; // "/desc" 처리 완료
-                    }
-                }
+            // Explicit /desc always requests a card. The world preference only styles mode-based narration.
+            if (descCmdMatch?.[1]?.trim()) {
+                const body = content.replace(/\/desc\s*/i, '');
+                data.content = '<div class="narrator-card">' + body + '</div>';
+                doc.updateSource({ content: data.content });
+                const speaker = this._buildOocSpeakerData(game.user);
+                const explicit = data.flags?.['lichsoma-speaker-selector']?.portraitSrc;
+                this._applySpeakerData(doc, data, speaker, {
+                    ...(explicit ? {portraitSrc: explicit, explicitPortrait: true} : {}), userId, actorId: speaker.actor || null,
+                    isNarratorMode: true, explicitDesc: true, narratorTyping: game.user.isGM === true
+                });
+                return;
             }
-            
+
             // "#"로 시작하는 메시지 처리 (OOC로 전환)
             if (plainTextForDesc.startsWith('#')) {
                 // "#" 부분 제거
@@ -2262,11 +2286,10 @@ export class SpeakerSelector {
                 }
                 
                 const narratorSpeakerData = this._buildOocSpeakerData(game.user);
-                // 이미지 주소 계산 및 플래그에 저장
-                const portraitData = this._getMessageImageSync(narratorSpeakerData, userId);
+                const explicit = data.flags?.['lichsoma-speaker-selector']?.portraitSrc;
                 const actorId = narratorSpeakerData.actor || null;
                 // 나레이터 모드에서 생성된 메시지임을 표시하는 플래그 추가
-                const extraFlags = { portraitSrc: portraitData.src, userId, actorId, isNarratorMode: true, narratorTyping: true };
+                const extraFlags = { ...(explicit ? {portraitSrc: explicit, explicitPortrait: true} : {}), userId, actorId, isNarratorMode: true, narratorTyping: true };
                 this._applySpeakerData(doc, data, narratorSpeakerData, extraFlags);
                 return; // 나레이터 모드가 활성화되어 있으면 여기서 종료
             }
@@ -2287,7 +2310,7 @@ export class SpeakerSelector {
                     ? game.user.character 
                     : game.actors.get(game.user.character);
                 
-                if (character) {
+                if (this._canSelectActor(character)) {
                     // "항상 액터로 말하기" 설정 확인
                     const alwaysUseActor = this._getAlwaysUseActorSetting();
                     
@@ -2317,12 +2340,8 @@ export class SpeakerSelector {
                 const actor = game.actors.get(actorId);
                 
                 if (actor) {
-                    // 권한 체크 (플레이어인 경우)
-                    if (!game.user.isGM && !actor.isOwner && 
-                        !actor.testUserPermission(game.user, 'OWNER') &&
-                        !actor.testUserPermission(game.user, 'LIMITED') &&
-                        !actor.testUserPermission(game.user, 'OBSERVER')) {
-                        // 권한이 없으면 기본 동작으로
+                    if (!this._canSelectActor(actor)) {
+                        this._syncSpeakerSelection('');
                         return;
                     }
                     
@@ -2367,7 +2386,7 @@ export class SpeakerSelector {
                         const character = game.user.character instanceof Actor 
                             ? game.user.character 
                             : game.actors.get(game.user.character);
-                        if (character) {
+                        if (this._canSelectActor(character)) {
                             speakerData = this._buildActorSpeakerData(character);
                         }
                     } else {
@@ -2424,7 +2443,7 @@ export class SpeakerSelector {
                         ? game.user.character 
                         : game.actors.get(game.user.character);
                     
-                    if (character) {
+                    if (this._canSelectActor(character)) {
                         // 할당된 캐릭터의 첫 번째 토큰 찾기 (현재 씬에 있으면)
                         const tokens = canvas.tokens?.placeables?.filter(t => t.actor?.id === character.id) || [];
                         const token = tokens.length > 0 ? tokens[0] : null;
@@ -2482,6 +2501,7 @@ export class SpeakerSelector {
             if (!this._fromChatInput) {
                 this._fromChatInput = this._isMessageFromChatInput(messageContent, chatInput, userId || game.user?.id);
             }
+            if (this._fromChatInput && (userId || message.author?.id) === game.user.id) this._playComposerSend(chatInput);
             
             // 채팅 인풋으로 직접 입력한 메시지가 아니면 플래그만 저장하고 나머지는 무시
             // (액터 시트 등에서 생성한 메시지는 나레이터 모드나 할당된 캐릭터 설정을 적용하지 않음)
@@ -2517,7 +2537,7 @@ export class SpeakerSelector {
                                 const character = game.user.character instanceof Actor 
                                     ? game.user.character 
                                     : game.actors.get(game.user.character);
-                                if (character) {
+                                if (this._canSelectActor(character)) {
                                     speakerData = this._buildActorSpeakerData(character);
                                 }
                             }
@@ -2537,7 +2557,7 @@ export class SpeakerSelector {
                             const character = game.user.character instanceof Actor 
                                 ? game.user.character 
                                 : game.actors.get(game.user.character);
-                            if (character) {
+                            if (this._canSelectActor(character)) {
                                 speakerData = this._buildActorSpeakerData(character);
                             }
                         } else if (game.user.character) {
@@ -2545,7 +2565,7 @@ export class SpeakerSelector {
                             const character = game.user.character instanceof Actor 
                                 ? game.user.character 
                                 : game.actors.get(game.user.character);
-                            if (character) {
+                            if (this._canSelectActor(character)) {
                                 speakerData = this._buildActorSpeakerData(character);
                             }
                         }
@@ -2635,7 +2655,7 @@ export class SpeakerSelector {
                     ? game.user.character 
                     : game.actors.get(game.user.character);
                 
-                if (character) {
+                if (this._canSelectActor(character)) {
                     // "항상 액터로 말하기" 설정 확인
                     const alwaysUseActor = this._getAlwaysUseActorSetting();
                     
@@ -2671,12 +2691,8 @@ export class SpeakerSelector {
                 const actor = game.actors.get(actorId);
                 
                 if (actor) {
-                    // 권한 체크 (플레이어인 경우)
-                    if (!game.user.isGM && !actor.isOwner && 
-                        !actor.testUserPermission(game.user, 'OWNER') &&
-                        !actor.testUserPermission(game.user, 'LIMITED') &&
-                        !actor.testUserPermission(game.user, 'OBSERVER')) {
-                        // 권한이 없으면 기본 동작으로
+                    if (!this._canSelectActor(actor)) {
+                        this._syncSpeakerSelection('');
                         this._fromChatInput = false;
                         return;
                     }
@@ -2725,7 +2741,7 @@ export class SpeakerSelector {
                         const character = game.user.character instanceof Actor 
                             ? game.user.character 
                             : game.actors.get(game.user.character);
-                        if (character) {
+                        if (this._canSelectActor(character)) {
                             const expectedSpeaker = this._buildActorSpeakerData(character, { scene: message.speaker.scene || game.scenes.active?.id || null });
                             
                             // 스피커 업데이트
@@ -2796,7 +2812,7 @@ export class SpeakerSelector {
                         ? game.user.character 
                         : game.actors.get(game.user.character);
                     
-                    if (character) {
+                    if (this._canSelectActor(character)) {
                         // 할당된 캐릭터의 첫 번째 토큰 찾기 (현재 씬에 있으면)
                         const tokens = canvas.tokens?.placeables?.filter(t => t.actor?.id === character.id) || [];
                         const token = tokens.length > 0 ? tokens[0] : null;
@@ -2879,10 +2895,8 @@ export class SpeakerSelector {
     static _setupNarratorSynchronization(...args) { return narratorController._setupNarratorSynchronization(...args); }
     
     // 사용자에게 보이는 문자 단위로 문자열을 분리한다.
-    static _splitNarratorGraphemes(...args) { return narratorController._splitNarratorGraphemes(...args); }
 
     // 나레이터 문자열을 최초 한 번만 일반 텍스트와 루비 구간으로 파싱한다.
-    static _parseNarratorTypingSegments(...args) { return narratorController._parseNarratorTypingSegments(...args); }
 
     // 파싱된 세그먼트로 DOM과 글자별 갱신 계획을 한 번만 만든다.
     static _buildNarratorTypingPlan(...args) { return narratorController._buildNarratorTypingPlan(...args); }

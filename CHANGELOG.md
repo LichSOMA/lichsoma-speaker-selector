@@ -1,46 +1,26 @@
-# Changelog
+# LichSOMA's Speaker Selector 변경 이력
 
-## 4.2.3
+[설치 안내](README.md) · [상세 사용법](docs/GUIDE.md)
 
-- Distinguish placeholder text from entered values with dedicated palette colors.
+## 4.3.0
 
-- Improve themed form text, focus indicators, placeholders and select menu contrast.
+### 새 기능
 
-## 4.2.2
+- **글꼴 편집기**에서 화자 이름, 본문, 카드, 나레이터의 서체를 언어별로 설정하고 미리 볼 수 있습니다. 기존 메뉴는 채팅과 나레이터 글꼴 설정으로 통합했습니다.
+- 테스크바 시작 메뉴에서 **아카이브**를 열 수 있습니다. 서식이 바뀌는 구간도 이어서 검색하며 검색 결과가 있는 접힌 카드를 펼칩니다.
+- Sci-Fi 테마와 Blades in the Dark 전용 채팅 카드를 추가했습니다.
 
-- Share portrait, ruby and merged-message style sources between live chat and standalone HTML logs.
-- Load system-specific styles only when needed, preserving order and preventing duplicate loads.
-- Name transition properties explicitly to avoid unintended layout/font animations.
-- Separate settings/fonts, Actor grid and narrator presentation while preserving existing settings, stored data and public API entry points.
+### 채팅과 편집
 
-## 4.2.1
+- 화자를 바꾸면 액터별 마지막 감정을 복원합니다. 소유 권한을 잃으면 해당 화자 선택이 해제됩니다.
+- 한글·일본어 입력 확정과 메시지 저장을 구분합니다. 감정 목록 저장에 실패해도 입력 내용을 유지합니다.
+- 채팅과 HTML에서 화자 이름이나 귓속말 수신자, 블라인드 여부가 달라지면 헤더를 새로 표시합니다.
 
-- Fix native dialog button text, hover and focus colors when core and client themes differ; preserve transparent utility icons and playback states.
+### HTML 저장과 백업
 
-## 4.2.0
+- 내보내기 진행률을 표시하고 긴 로그의 초기 표시 속도를 개선했습니다. 표시할 수 없는 메시지에는 누락 안내를 남깁니다.
+- 내장 글꼴은 사용한 서체별로 전체 파일을 포함합니다. Font Awesome 아이콘은 오프라인에서도 보입니다. 외부 웹폰트나 연결된 이미지는 원본 주소에 접근할 수 있어야 합니다.
+- D&D 5e와 DX3rd의 공개 설명, PF1e의 판정 표, PF2e의 행동 기호와 판정 결과를 읽기 쉽게 정리했습니다. PF2e 방패 선택창은 저장한 HTML에서 제외됩니다.
+- 전체 채팅 삭제 전 백업에서 메시지 누락·중복·순서 오류 또는 내장 이미지 처리 실패가 감지되면 삭제 절차를 중단합니다. 브라우저에서 다운로드를 취소한 경우에는 직접 삭제를 취소하세요.
 
-- Add individual message deletion confirmation with Yes/No and an optional client-only 60-second confirmation bypass.
-- Keep permissions and duplicate-click protection; cancellation, failed deletion and refresh do not enable or retain the bypass.
-
-## 4.1.1
-
-- Improved button UI when a theme is applied.
-
-## Existing system integration notes
-
-- Add an independent `lichsoma-ordem` adapter using the system's public presentation contract, separate from original OP support.
-- Apply all four chat palettes through public card variables, retaining native card geometry, icon/name headers, buttons and visibility.
-- Add independent client card heading/body fonts and connect native dice to the existing shared dice webfont setting, including immediate updates.
-- Include allowlisted system payload CSS and the same font/palette rules in standalone HTML logs without copying raw flags or secret snapshots.
-- Exclude LichSOMA Ordem system dialogs from the generic window skin and terminal overlay so sheet/dialog themes stay independent.
-- Add unit, isolated browser and explicit disposable-world integration checks; no game rule or system runtime changes.
-
-## 4.1.0
-
-- Match sidebar directory separators to all four theme palettes with a subtle 1px solid line, including detached directories.
-- Add Ordem Paranormal card/roll presentation for all four existing chat themes, including a padded roll-title band for merged messages.
-- Add independent client OP card heading/body font settings; transfer old Interface card fonts once without overwriting explicit new values.
-- Preserve native OP postprocessing during standalone HTML export and render-limiter history restoration through Foundry's compatibility dispatcher.
-- Include OP styles/fonts in exported logs and give additional-CSS extensions separate style blocks for valid leading font imports.
-- Keep sheets/dialogs, native rules/actions/permissions, plain narration and foreign structured payloads outside the adapter.
-- Add font/migration/render-dispatch tests and document isolated browser/export verification and live-test limits.
+[이전 공개 버전 4.2.3](https://github.com/LichSOMA/lichsoma-speaker-selector/releases/tag/4.2.3)

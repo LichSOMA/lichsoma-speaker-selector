@@ -1,56 +1,86 @@
 /* Only public payload tokens. System card layout and native actions stay owned
  * by lichsoma-ordem; speaker/portrait/grouping stay with Speaker Selector. */
 body.system-lichsoma-ordem .lichsoma-ordem-message {
-    --ordem-card-background: #0b0a13;
-    --ordem-card-panel: #29252e;
+    --ordem-card-background: #1a1922;
+    --ordem-card-panel: #25232e;
     --ordem-card-text: #e8e5df;
-    --ordem-card-border: #59535f;
-    --ordem-card-success: #a3ddba;
-    --ordem-card-danger: #ffb0b0;
+    --ordem-card-border: #524a57;
+    --ordem-card-success: #a3dfc3;
+    --ordem-card-danger: #ff968d;
     --ordem-card-warning: #f4d58a;
     --ordem-card-heading-font: var(--ordem-chat-default-font, var(--font-body, var(--font-primary, sans-serif)));
     --ordem-card-body-font: var(--ordem-chat-default-font, var(--font-body, var(--font-primary, sans-serif)));
     --ordem-chat-scheme: dark;
 }
 body.system-lichsoma-ordem.lichsoma-speaker-theme-simple-light .lichsoma-ordem-message {
-    --ordem-card-background: #d9dce1;
-    --ordem-card-panel: #e4e7eb;
-    --ordem-card-text: #262a32;
-    --ordem-card-border: #8b95a3;
-    --ordem-card-success: #236341;
-    --ordem-card-danger: #a52d35;
+    --ordem-card-background: #f9fafd;
+    --ordem-card-panel: #e8edf4;
+    --ordem-card-text: #222b39;
+    --ordem-card-border: #9bafc4;
+    --ordem-card-success: #21694f;
+    --ordem-card-danger: #9f3041;
     --ordem-card-warning: #715000;
     --ordem-chat-scheme: light;
 }
-body.system-lichsoma-ordem.lichsoma-speaker-theme-retro-terminal .lichsoma-ordem-message {
+body.system-lichsoma-ordem.lichsoma-speaker-theme-terminal-green .lichsoma-ordem-message {
     --ordem-chat-default-font: var(--speaker-terminal-font, monospace);
-    --ordem-card-background: var(--speaker-terminal-bg, #050908);
-    --ordem-card-panel: #13231d;
-    --ordem-card-text: var(--speaker-terminal-fg, #8fffc7);
-    --ordem-card-border: #36584a;
-    --ordem-card-success: #a4f5bd;
-    --ordem-card-danger: #ffc0b4;
+    --ordem-card-background: #0b1913;
+    --ordem-card-panel: #132c20;
+    --ordem-card-text: #8fffc7;
+    --ordem-card-border: #386c50;
+    --ordem-card-success: #8fffc7;
+    --ordem-card-danger: #ffa194;
     --ordem-card-warning: #f4e3a4;
 }
 body.system-lichsoma-ordem.lichsoma-speaker-theme-terminal-red .lichsoma-ordem-message {
     --ordem-chat-default-font: var(--speaker-terminal-font, monospace);
-    --ordem-card-background: var(--speaker-terminal-bg, #0b0505);
-    --ordem-card-panel: #291313;
-    --ordem-card-text: var(--speaker-terminal-fg, #ff9b9b);
-    --ordem-card-border: #643737;
-    --ordem-card-success: #b4e7c8;
-    --ordem-card-danger: #ffc0c0;
+    --ordem-card-background: #1e0c0f;
+    --ordem-card-panel: #311419;
+    --ordem-card-text: #ff9b9b;
+    --ordem-card-border: #763b40;
+    --ordem-card-success: #ffa5a4;
+    --ordem-card-danger: #ffd082;
     --ordem-card-warning: #f5dda5;
 }
 body.system-lichsoma-ordem .lichsoma-ordem-message > .ordem-chat-content {
     color-scheme: var(--ordem-chat-scheme);
 }
-/* An empty dice profile uses its own theme default, not a chosen card-body font. */
-body.system-lichsoma-ordem .lichsoma-ordem-message .dice-roll.lichsoma-ordem-dice :is(.dice-formula, .dice-total, .dice-tooltip, .dice-flavor) {
-    font-family: var(--ordem-chat-default-font, var(--font-body, var(--font-primary, sans-serif)));
-    font-style: normal;
-    font-variation-settings: normal;
+
+body.system-lichsoma-ordem.lichsoma-speaker-theme-gothic-horror .lichsoma-ordem-message {
+  --ordem-card-background: #191a21; --ordem-card-panel: #292731;
+  --ordem-card-text: #e4e3e3; --ordem-card-border: #565662;
+  --ordem-card-success: #bac9c4; --ordem-card-danger: #ff8994;
 }
-body.system-lichsoma-ordem .lichsoma-ordem-message .dice-roll.lichsoma-ordem-dice :is(.dice-formula, .dice-tooltip) {
-    font-weight: 400;
+
+body.system-lichsoma-ordem.lichsoma-speaker-theme-fantasy .lichsoma-ordem-message {
+  --ordem-card-background: #1d1930; --ordem-card-panel: #302d45;
+  --ordem-card-text: #ece8f7; --ordem-card-border: #686487;
+  --ordem-card-success: #86e3bc; --ordem-card-danger: #ff9fab;
+}
+
+body.system-lichsoma-ordem.lichsoma-speaker-theme-orbital .lichsoma-ordem-message {
+  --ordem-card-background: #101f32; --ordem-card-panel: #182e48;
+  --ordem-card-text: #e4f5ff; --ordem-card-border: #416584;
+  --ordem-card-success: #87e8d6; --ordem-card-danger: #ff988b;
+}
+
+body.system-lichsoma-ordem.lichsoma-speaker-theme-detective .lichsoma-ordem-message {
+    --ordem-card-background: #f6efdc;
+    --ordem-card-panel: #e7dbc0;
+    --ordem-card-text: #202d40;
+    --ordem-card-border: #ab9876;
+    --ordem-card-success: #33624e;
+    --ordem-card-danger: #922c29;
+    --ordem-card-warning: #773126;
+    --ordem-chat-scheme: light;
+}
+body.system-lichsoma-ordem.lichsoma-speaker-theme-neon .lichsoma-ordem-message {
+    --ordem-card-background: #1a1231;
+    --ordem-card-panel: #30214a;
+    --ordem-card-text: #f6efff;
+    --ordem-card-border: #70528c;
+    --ordem-card-success: #79efca;
+    --ordem-card-danger: #ff8ca8;
+    --ordem-card-warning: #ff79dd;
+    --ordem-chat-scheme: dark;
 }

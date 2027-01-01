@@ -1,3 +1,4 @@
+import { combatRole, canMerge, getNarratorMergeMeta, getMergeLabel, getMergeScope, getQuestMergeMeta, isValidMergeMeta, resolveMergeSpeaker, isHiddenQuestCopy } from './lichsoma-chat-merge-meta.js';
 /**
  * LichSOMA Chat Merge
  * 채팅 메시지 머지 기능 (같은 유저, 같은 포트레잇, 같은 화자 키일 때 헤더 숨김)
@@ -11,6 +12,7 @@ import { registerChatRenderProcessor } from './lichsoma-chat-render-pipeline.js'
 
 export class ChatMerge {
     static SETTING_KEY = 'enableChatMerge';
+    static _mainFollowers = new WeakSet();
     static _processedChatLogs = new WeakSet();
 
     static initialize() {
@@ -62,7 +64,7 @@ export class ChatMerge {
     static _scheduleRecheckAfterDelete(message) {
         const deletedTimestamp = message.timestamp ?? 0;
         const nextMessage = game.messages.contents
-            .filter(m => (m.timestamp ?? 0) > deletedTimestamp)
+            .filter(m => (m.timestamp ?? 0) > deletedTimestamp && !isHiddenQuestCopy(m, game.user.isGM))
             .sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))[0];
 
         if (!nextMessage) return;
@@ -154,8 +156,8 @@ export class ChatMerge {
     static _resolveToken(tokenRef) {
         if (!tokenRef) return null;
         if (typeof tokenRef === 'object') return tokenRef.document || tokenRef;
-        return canvas?.tokens?.placeables?.find(t => t.id === tokenRef)?.document
-            || canvas?.scene?.tokens?.get(tokenRef)
+        return globalThis.canvas?.tokens?.placeables?.find(t => t.id === tokenRef)?.document
+            || globalThis.canvas?.scene?.tokens?.get(tokenRef)
             || game.scenes?.active?.tokens?.get(tokenRef)
             || null;
     }
@@ -197,163 +199,111 @@ export class ChatMerge {
         return authorId ? game.users?.get(authorId)?.avatar || null : null;
     }
 
-    static _getMergeMeta(message) {
-        const flags = message?.flags?.['lichsoma-speaker-selector'] || {};
-        const speaker = message?.speaker || {};
-
+    // Shared by the live log and the detached export, before image embedding.
+    static getMergeMeta(message, element) {
+        const quest = getQuestMergeMeta(message);
+        if (quest) return quest;
+        const flags = message.flags?.['lichsoma-speaker-selector'] || {};
         const userId = flags.userId || getMessageAuthorId(message);
-        const portraitSrc = flags.portraitSrc || flags.emotionPortrait || this._getFallbackPortraitSrc(message) || null;
-
-        let mergeSpeakerId = this._normalizeId(
-            flags.mergeSpeakerId ||
-            flags.actorId ||
-            speaker.actor ||
-            null
-        );
-
-        let mergeSpeakerType = flags.mergeSpeakerType || null;
-
-        // FVTT v14 기본 "Public as User" 메시지는 actor/token speaker가 없을 수 있다.
-        // 이 경우 같은 사용자 + 같은 포트레잇이면 머지될 수 있도록 user 기준 화자 키로 fallback한다.
-        if (!mergeSpeakerId && userId) {
-            mergeSpeakerId = userId;
-            mergeSpeakerType = 'user';
-        }
-
-        if (!mergeSpeakerType) {
-            // 구버전 플래그 fallback.
-            // tokenId와 mergeSpeakerId가 일치하거나 speaker.token과 일치하면 token으로 간주.
-            const tokenId = this._normalizeId(flags.tokenId || speaker.token || null);
-            if (tokenId && mergeSpeakerId === tokenId) {
-                mergeSpeakerType = 'token';
-            } else {
-                mergeSpeakerType = mergeSpeakerId ? 'actor' : 'user';
-            }
-        }
-
+        const alwaysUseActor = game.settings.get('lichsoma-speaker-selector', 'alwaysUseActor') === true;
+        const portraitSrc = flags.portraitSrc || flags.emotionPortrait
+            || element?.querySelector(':scope > .message-header .lichsoma-chat-portrait')?.getAttribute('src')
+            || ChatSystemBridge.export.mergePortraitSrc(message, element)
+            || this._getFallbackPortraitSrc(message);
+        const source = globalThis.DX3rdRefs?.source(message);
+        const individual = source?.startsWith("Scene.") ? source : null;
         return {
-            userId,
-            portraitSrc,
-            mergeSpeakerId,
-            mergeSpeakerType,
-            message
+            scope: getMergeScope(message),
+            label: getMergeLabel(message, element),
+            userId, portraitSrc,
+            actorId: individual || message.speaker?.actor || flags.actorId,
+            authorId: getMessageAuthorId(message),
+            ...resolveMergeSpeaker(flags, message.speaker || {}, userId, alwaysUseActor),
+            ...(individual ? {mergeSpeakerType: "token", mergeSpeakerId: individual} : {})
         };
     }
 
-    static _isValidMergeMeta(meta) {
-        return !!(
-            meta &&
-            meta.userId &&
-            meta.portraitSrc &&
-            meta.mergeSpeakerId &&
-            meta.mergeSpeakerType
-        );
+    static _visibleSibling(element, next = false) {
+        const step = node => next ? LichsomaChatDom.getNextChatMessageElement(node)
+            : LichsomaChatDom.getPreviousChatMessageElement(node);
+        let sibling = step(element);
+        while (sibling && isHiddenQuestCopy(this._getMessageFromElement(sibling), game.user.isGM)) {
+            sibling = step(sibling);
+        }
+        return sibling;
     }
 
-    /**
-     * 두 메타데이터가 머지 가능한지 확인.
-     */
-    static _canMerge(currentMeta, prevMeta) {
-        if (!this._isValidMergeMeta(currentMeta) || !this._isValidMergeMeta(prevMeta)) return false;
-
-        return currentMeta.userId === prevMeta.userId &&
-            currentMeta.portraitSrc === prevMeta.portraitSrc &&
-            currentMeta.mergeSpeakerType === prevMeta.mergeSpeakerType &&
-            currentMeta.mergeSpeakerId === prevMeta.mergeSpeakerId;
+    // One pair of directional rules for incremental rendering, history and export.
+    // A current-only exclusion must still allow the next row to follow this one.
+    static mergeState(message, element, enabled = true) {
+        const hr = this._isOnlyHrMessage(element);
+        const narrator = this._hasNarratorCard(element);
+        const messenger = !!this._isMessengerMessage(message);
+        element.classList.toggle('lichsoma-hr-only', hr);
+        element.classList.toggle('lichsoma-narrator-card', narrator);
+        element.classList.toggle('lichsoma-messenger-message', messenger);
+        const meta = narrator ? getNarratorMergeMeta(message) : this.getMergeMeta(message, element);
+        element.classList.toggle('lichsoma-quest-card', !!meta.isQuest);
+        // DX3rd renders both sheet checks and system notices inside .dx3rd-info.
+        const dx = message.flags?.['dx3rd-fvtt'];
+        const sheetRoll = message.rolls?.length || dx?.sheetRollKind || dx?.sheetJudgmentLabel
+            || element.classList.contains('dx3rd-sheet-roll-message');
+        const notice = element.classList.contains('dx3rd-system-message')
+            || (!sheetRoll && !dx?.actionDeclaration && !dx?.actionResult && (element.classList.contains('dx3rd-info-message')
+                || !!element.querySelector(':scope > .message-content > .dx3rd-info')))
+            || !!element.querySelector(':scope > .message-content > :is(.dx3rd-system,.cain-alter-track-notice-wrap,.cain-alter-track-notice-card)');
+        meta.followsMain = this._mainFollowers.has(element);
+        meta.combatRole = combatRole(message, element);
+        element.classList.toggle('lichsoma-dx-phase', meta.combatRole === 'phase');
+        const regular = !hr && !narrator && !messenger && !meta.isQuest;
+        element.classList.toggle('lichsoma-system-notice', regular && notice);
+        const conversation = regular && !notice;
+        element.classList.toggle('lichsoma-conversation', conversation);
+        element.classList.toggle('lichsoma-private', conversation && !!(message.blind || message.whisper?.length || message.whisper?.size));
+        if (!enabled || hr || messenger || notice || !isValidMergeMeta(meta)) {
+            return { meta, current: null, previous: null };
+        }
+        const { merge, export: legacy } = ChatSystemBridge;
+        return {
+            meta,
+            current: merge.excludeCurrent(message, element) || legacy.excludeCurrent(message, element) ? null : meta,
+            previous: merge.excludePrevious(message, element) || legacy.excludePrevious(message, element) ? null : meta
+        };
     }
 
-    /**
-     * 머지 체인을 끊는 메시지인지 확인하고 관련 클래스를 정리한다.
-     *
-     * @param {ChatMessage} message
-     * @param {HTMLElement} messageElement
-     * @param {'current'|'previous'} role
-     * @returns {boolean}
-     */
-    static _isMergeBreaker(message, messageElement, role = 'current') {
-        if (!message || !messageElement) return true;
-
-        if (LichsomaChatDom.isInChatNotifications(messageElement)) {
-            messageElement.classList.remove('lichsoma-merged');
-            return true;
-        }
-
-        if (!LichsomaChatDom.getChatLogForMessage(messageElement)) {
-            messageElement.classList.remove('lichsoma-merged');
-            return true;
-        }
-
-        const isOnlyHr = this._isOnlyHrMessage(messageElement);
-        if (isOnlyHr) {
-            messageElement.classList.add('lichsoma-hr-only');
-            messageElement.classList.remove('lichsoma-merged');
-            return true;
-        }
-        messageElement.classList.remove('lichsoma-hr-only');
-
-        const hasNarratorCard = this._hasNarratorCard(messageElement);
-        if (hasNarratorCard) {
-            messageElement.classList.add('lichsoma-narrator-card');
-            messageElement.classList.remove('lichsoma-merged');
-            return true;
-        }
-        messageElement.classList.remove('lichsoma-narrator-card');
-
-        if (this._isMessengerMessage(message)) {
-            messageElement.classList.add('lichsoma-messenger-message');
-            messageElement.classList.remove('lichsoma-merged');
-            return true;
-        }
-        messageElement.classList.remove('lichsoma-messenger-message');
-
-        const excludedBySystem = role === 'previous'
-            ? ChatSystemBridge.merge.excludePrevious(message, messageElement)
-            : ChatSystemBridge.merge.excludeCurrent(message, messageElement);
-
-        if (excludedBySystem) {
-            messageElement.classList.remove('lichsoma-merged');
-            return true;
-        }
-
-        return false;
+    static applyMerge(message, element, previous, enabled = true, exporting = false) {
+        const state = this.mergeState(message, element, enabled);
+        if (exporting) element.classList.toggle('lichsoma-own-message', state.meta.userId === game.user.id);
+        const merged = canMerge(state.current, previous);
+        state.meta.followsMain = merged && (previous.combatRole === 'actor' || !!previous.followsMain);
+        if (state.meta.followsMain) this._mainFollowers.add(element);
+        else this._mainFollowers.delete(element);
+        element.classList.toggle('lichsoma-merged', merged);
+        return state.previous;
     }
 
-    /**
-     * 단일 메시지에 대해 머지 체크 및 적용.
-     */
     static _checkAndMergeMessage(message, html) {
-        const messageElement = LichsomaChatDom.getChatMessageElement(html);
-        if (!messageElement || !message) return;
-
-        if (!this._isMergeEnabled()) {
-            messageElement.classList.remove('lichsoma-merged');
+        const element = LichsomaChatDom.getChatMessageElement(html);
+        if (!element || !message) return;
+        const hiddenCopy = isHiddenQuestCopy(message, game.user.isGM);
+        element.classList.toggle('lichsoma-hidden-copy', hiddenCopy);
+        if (hiddenCopy || LichsomaChatDom.isInChatNotifications(element) || !LichsomaChatDom.getChatLogForMessage(element)) {
+            element.classList.remove('lichsoma-merged');
             return;
         }
-
-        if (this._isMergeBreaker(message, messageElement, 'current')) return;
-
-        const prevMessageElement = LichsomaChatDom.getPreviousChatMessageElement(messageElement);
-        if (!prevMessageElement) {
-            messageElement.classList.remove('lichsoma-merged');
-            return;
+        const sibling = this._visibleSibling(element);
+        const prev = sibling && this._getMessageFromElement(sibling);
+        const enabled = this._isMergeEnabled();
+        let previous = prev ? this.mergeState(prev, sibling).previous : null;
+        // After insertion or deletion, propagate only as far as group membership changes.
+        let row = element;
+        while (row && message) {
+            const followed = this._mainFollowers.has(row);
+            previous = this.applyMerge(message, row, previous, enabled);
+            if (followed === this._mainFollowers.has(row)) break;
+            row = this._visibleSibling(row, true);
+            message = row && this._getMessageFromElement(row);
         }
-
-        const prevMessage = this._getMessageFromElement(prevMessageElement);
-        if (!prevMessage) {
-            messageElement.classList.remove('lichsoma-merged');
-            return;
-        }
-
-        if (this._isMergeBreaker(prevMessage, prevMessageElement, 'previous')) {
-            messageElement.classList.remove('lichsoma-merged');
-            return;
-        }
-
-        const currentMeta = this._getMergeMeta(message);
-        const prevMeta = this._getMergeMeta(prevMessage);
-        const shouldMerge = this._canMerge(currentMeta, prevMeta);
-
-        messageElement.classList.toggle('lichsoma-merged', shouldMerge);
     }
 
     static recheckMessageElement(messageElement) {
@@ -368,7 +318,7 @@ export class ChatMerge {
     }
 
     static recheckNextMessage(messageElement) {
-        const nextElement = LichsomaChatDom.getNextChatMessageElement(messageElement);
+        const nextElement = this._visibleSibling(messageElement, true);
         if (nextElement) this.recheckMessageElement(nextElement);
     }
 
@@ -394,11 +344,19 @@ export class ChatMerge {
     static recheckVisibleBoundaries(root = document) {
         const chatLog = this._getChatLogFromRoot(root) || LichsomaChatDom.getMainChatLog(document);
         if (!chatLog) return;
-        const messages = Array.from(chatLog.children || [])
-            .filter(messageEl => messageEl.matches?.('.chat-message[data-message-id]') && !LichsomaChatDom.isInChatNotifications(messageEl));
-        if (!messages.length) return;
-
-        const boundary = [messages[0], messages[1], messages[messages.length - 1]].filter(Boolean);
+        // Only the first two and the last row can straddle the loaded range.
+        const isRow = el => el.matches?.('.chat-message[data-message-id]') && !LichsomaChatDom.isInChatNotifications(el);
+        const boundary = [];
+        for (let el = chatLog.firstElementChild; el && boundary.length < 2; el = el.nextElementSibling) {
+            if (isRow(el)) boundary.push(el);
+        }
+        if (!boundary.length) return;
+        for (let el = chatLog.lastElementChild; el && el !== boundary.at(-1); el = el.previousElementSibling) {
+            if (isRow(el)) {
+                boundary.push(el);
+                break;
+            }
+        }
         this.recheckMessageElements(boundary);
     }
 
@@ -412,13 +370,10 @@ export class ChatMerge {
         const chatLog = this._getChatLogFromRoot(html) || LichsomaChatDom.getMainChatLog(document);
         if (!chatLog) return;
 
-        const allMessages = Array.from(chatLog.querySelectorAll('.chat-message[data-message-id]'))
+        const allMessages = Array.from(chatLog.querySelectorAll(':scope > .chat-message[data-message-id]'))
             .filter(messageEl => !LichsomaChatDom.isInChatNotifications(messageEl));
 
-        if (!this._isMergeEnabled()) {
-            allMessages.forEach(messageEl => messageEl.classList.remove('lichsoma-merged'));
-            return;
-        }
+        const enabled = this._isMergeEnabled();
 
         let prevMeta = null;
 
@@ -430,18 +385,13 @@ export class ChatMerge {
                 return;
             }
 
-            if (this._isMergeBreaker(message, messageElement, 'current')) {
-                prevMeta = null;
+            const hiddenCopy = isHiddenQuestCopy(message, game.user.isGM);
+            messageElement.classList.toggle('lichsoma-hidden-copy', hiddenCopy);
+            if (hiddenCopy) {
+                messageElement.classList.remove('lichsoma-merged');
                 return;
             }
-
-            const currentMeta = this._getMergeMeta(message);
-            const shouldMerge = this._canMerge(currentMeta, prevMeta);
-
-            messageElement.classList.toggle('lichsoma-merged', shouldMerge);
-
-            // 현재 메시지가 유효한 머지 기준을 가지는 경우에만 다음 메시지의 기준이 된다.
-            prevMeta = this._isValidMergeMeta(currentMeta) ? currentMeta : null;
+            prevMeta = this.applyMerge(message, messageElement, prevMeta, enabled);
         });
     }
 }

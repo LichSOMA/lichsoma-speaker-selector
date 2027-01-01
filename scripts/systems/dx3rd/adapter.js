@@ -35,20 +35,85 @@ function applyCardPatches() {
     for (const patch of CARD_PATCHES) document.body?.classList.toggle(patch.className, isCardPatchEnabled(patch));
 }
 
-/**
- * dx3rd-fvtt 월드일 때만: HTML 내보내기 `<style>`에 export 전용 DX3rd CSS 주입
- * (`lichsoma-chat-log-export.js` 의 `lichsoma-speaker-selector.chatLogExportAdditionalCSS` 훅)
- */
-async function fetchDx3rdLogExportAdditionalCss() {
-    const exportCss = await fetchTextAsset(DX3RD_EXPORT_CSS_PATH, { label: 'DX3rd 추가 CSS' });
-    // The exported body class gates the patch. Include the shared stylesheet
-    // regardless of the live theme so saved logs do not depend on live DOM.
-    const cardThemeCss = await fetchTextAsset(DX3RD_CARD_THEME_CSS_PATH, { label: 'DX3rd 카드 테마 CSS' });
-    return `/* --- dx3rd/export.css --- */
-${exportCss || ''}
-/* --- dx3rd/light-cards.css --- */
-${cardThemeCss || ''}`;
+// A native summary takes phrasing content. Keep DX3rd's spans, ruby and icon.
+function inlineHeading(node) {
+    if (node.tagName !== 'DIV') return node;
+    const span = document.createElement('span');
+    for (const attr of node.attributes) span.setAttribute(attr.name, attr.value);
+    span.append(...node.childNodes);
+    node.replaceWith(span);
+    return span;
 }
+
+// Keep Foundry's already redacted DOM. Never reconstruct an item from a flag,
+// an Actor, or message.content when building a standalone log.
+export function prepareDx3rdExport({message, element}) {
+    if (message?.isContentVisible === false) return false;
+    const content = element.querySelector(':scope > .message-content');
+    for (const box of content?.querySelectorAll('.dx3rd-box') ?? []) {
+        const description = box.querySelector(':scope > .item-description');
+        const head = box.querySelector(':scope > .dx3rd-box__head, :scope > .item-name');
+        const title = head?.matches('.item-name') ? head : head?.querySelector(':scope > .item-name');
+        if (!title || !description || !description.hasChildNodes()) continue;
+        if (description.closest('[hidden], .hidden, [aria-hidden="true"], .secret:not(.revealed)') ||
+            description.style.display === 'none' || head.hidden || title.hidden) continue;
+        if (title.querySelector('a, button, input, select, textarea')) continue;
+
+        const details = document.createElement('details');
+        details.className = 'lss-dx3rd-details';
+        details.open = true;
+        const summary = document.createElement('summary');
+        head.before(details);
+        // Native summary handles focus, keyboard activation and expanded state.
+        for (const attr of ['role', 'tabindex', 'aria-expanded', 'aria-controls']) title.removeAttribute(attr);
+        if (head !== title) inlineHeading(title);
+        summary.append(inlineHeading(head));
+        details.append(summary);
+        const table = box.querySelector(':scope > .item-table');
+        if (table) details.append(table);
+        details.append(description);
+        box.classList.add('dx3rd-box--expanded');
+    }
+    // Generic sender, portrait and merge processing must still run.
+    return false;
+}
+
+const DISCLOSURE_CSS = `
+body.system-dx3rd-fvtt .lss-dx3rd-details:not([open]) > :not(summary) { display: none; }
+body.system-dx3rd-fvtt .lss-dx3rd-details .item-description > p:first-child { margin-block-start: 0; }
+body.system-dx3rd-fvtt .lss-dx3rd-details .item-description > p:last-child { margin-block-end: 0; }
+body.system-dx3rd-fvtt .dx3rd-box > .lss-dx3rd-details > summary {
+    display: flex;
+    align-items: center;
+    gap: .4em;
+    cursor: pointer;
+    list-style: none;
+    min-width: 0;
+}
+body.system-dx3rd-fvtt .lss-dx3rd-details > summary::-webkit-details-marker { display: none; }
+body.system-dx3rd-fvtt .lss-dx3rd-details > summary::before {
+    content: "";
+    flex: none;
+    width: .4em;
+    height: .4em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+}
+body.system-dx3rd-fvtt .lss-dx3rd-details[open] > summary::before { transform: rotate(45deg); }
+body.system-dx3rd-fvtt .lss-dx3rd-details > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+body.system-dx3rd-fvtt .dx3rd-box .lss-dx3rd-details > summary :is(.dx3rd-box__head, .item-name) {
+    cursor: inherit;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+body.system-dx3rd-fvtt .chat-log .message-content .dx3rd-box .lss-dx3rd-details .item-description {
+    font-size: .95em;
+    line-height: 1.45;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+`;
 
 let initialized = false;
 
@@ -68,6 +133,7 @@ export function initializeSystemAdapter() {
     if (!game.ready) Hooks.once('ready', applyCardPatches);
 
     registerChatSystemModule('dx3rd', {
+        prepareExportPresentation: prepareDx3rdExport,
         mergeExcludeCurrent: isDx3rdSystemMessage,
         mergeExcludePrevious: isDx3rdSystemMessage,
         exportExcludeCurrent: isDx3rdSystemMessage,
@@ -75,10 +141,11 @@ export function initializeSystemAdapter() {
         exportBodyClasses: () => CARD_PATCHES.filter(isCardPatchEnabled).map(patch => patch.className)
     });
 
-    const registerExportHook = () => {
-        Hooks.on('lichsoma-speaker-selector.chatLogExportAdditionalCSS', () => fetchDx3rdLogExportAdditionalCss());
-    };
-
-    if (game.ready) registerExportHook();
-    else Hooks.once('ready', registerExportHook);
+    Hooks.on('lichsoma-speaker-selector.chatLogExportSystemV1', register => register({
+        systemId: DX3RD_FVTT_SYSTEM_ID,
+        fallback: () => fetchTextAsset(DX3RD_EXPORT_CSS_PATH, {label:'DX3rd legacy CSS'})
+    }));
+    Hooks.on('lichsoma-speaker-selector.chatLogExportAdditionalCSS', () => DISCLOSURE_CSS);
+    Hooks.on('lichsoma-speaker-selector.chatLogExportAdditionalCSS', () =>
+        fetchTextAsset(DX3RD_CARD_THEME_CSS_PATH, {label:'DX3rd 카드 테마 CSS'}));
 }

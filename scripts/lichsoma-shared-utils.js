@@ -74,11 +74,15 @@ function normalizeFontVariationSettings(value) {
 }
 
 export function extractWebfontPresentation(cssText) {
+    const css=stripCssComments(cssText);
+    const presentation=css.replace(/@font-face\s*\{[^}]*\}/gi,'');
+    const stack=extractFirstDeclaration(presentation,'font-family') || extractFirstDeclaration(css,'font-family');
     return {
-        family: extractFirstFontFamily(cssText),
-        weight: normalizeFontWeight(extractFirstDeclaration(cssText, 'font-weight')),
-        style: normalizeFontStyle(extractFirstDeclaration(cssText, 'font-style')),
-        variationSettings: normalizeFontVariationSettings(extractFirstDeclaration(cssText, 'font-variation-settings'))
+        family: extractFirstFontFamily(presentation) || extractFirstFontFamily(css),
+        stack,
+        weight: normalizeFontWeight(extractFirstDeclaration(presentation, 'font-weight')),
+        style: normalizeFontStyle(extractFirstDeclaration(presentation, 'font-style')),
+        variationSettings: normalizeFontVariationSettings(extractFirstDeclaration(presentation, 'font-variation-settings'))
     };
 }
 

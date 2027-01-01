@@ -1,33 +1,33 @@
 /* OP payloads only. Sender, portraits, plain chat, sheets and dialogs remain separate. */
 .lichsoma-op-message {
-    --op-bg: #171c24;
-    --op-panel: #202833;
-    --op-text: #e6eaf0;
-    --op-muted: #aab6c5;
-    --op-border: #465366;
-    --op-accent: #a8c5e7;
-    --op-hover: #33465e;
-    --op-success: #a3ddba;
-    --op-danger: #ffb0b0;
+    --op-bg: #1a1922;
+    --op-panel: #25232e;
+    --op-text: #e8e5df;
+    --op-muted: #b4acaa;
+    --op-border: #524a57;
+    --op-accent: #d7b78b;
+    --op-hover: #40393c;
+    --op-success: #a3dfc3;
+    --op-danger: #ff968d;
     --op-font: var(--font-primary, sans-serif);
     --op-scheme: dark;
 }
 body.lichsoma-speaker-theme-simple-light .lichsoma-op-message {
-    --op-bg: #eef0f3; --op-panel: #fff; --op-text: #222d3b;
-    --op-muted: #526174; --op-border: #a1acba; --op-accent: #234f7c;
-    --op-hover: #d9e6f4; --op-success: #236341; --op-danger: #a52d35; --op-scheme: light;
+    --op-bg: #f9fafd; --op-panel: #e8edf4; --op-text: #222b39;
+    --op-muted: #4f6072; --op-border: #9bafc4; --op-accent: #2d537c;
+    --op-hover: #ccd6e2; --op-success: #21694f; --op-danger: #9f3041; --op-scheme: light;
 }
-body.lichsoma-speaker-theme-retro-terminal .lichsoma-op-message {
-    --op-bg: var(--speaker-terminal-bg, #050908); --op-panel: #102219;
-    --op-text: var(--speaker-terminal-fg, #8fffc7); --op-muted: #8bbba0;
-    --op-border: #3f7858; --op-accent: #c4ffdd; --op-hover: #21442f;
-    --op-success: #a4f5bd; --op-danger: #ffc0b4;
+body.lichsoma-speaker-theme-terminal-green .lichsoma-op-message {
+    --op-bg: #0b1913; --op-panel: #132c20;
+    --op-text: #8fffc7; --op-muted: #7cc6a4;
+    --op-border: #386c50; --op-accent: #baffdd; --op-hover: #2c4c3c;
+    --op-success: #8fffc7; --op-danger: #ffa194;
     --op-font: var(--speaker-terminal-font, monospace);
 }
 body.lichsoma-speaker-theme-terminal-red .lichsoma-op-message {
-    --op-bg: var(--speaker-terminal-bg, #0b0505); --op-panel: #2b161a;
-    --op-text: #ffd0ce; --op-muted: #d0a2a4; --op-border: #9c5b61;
-    --op-accent: #ffe3d5; --op-hover: #4b272e; --op-success: #b4e7c8; --op-danger: #ffc0c0;
+    --op-bg: #1e0c0f; --op-panel: #311419;
+    --op-text: #ff9b9b; --op-muted: #e38f93; --op-border: #763b40;
+    --op-accent: #ffd0d0; --op-hover: #503034; --op-success: #ffa5a4; --op-danger: #ffd082;
     --op-font: var(--speaker-terminal-font, monospace);
 }
 .lichsoma-op-message > .message-content.lichsoma-op-body {
@@ -130,3 +130,32 @@ body.lichsoma-speaker-theme-terminal-red .lichsoma-op-message {
 .lichsoma-op-message :is(.reaction-panel-title, .reaction-status, .vs-defense) { color: var(--op-muted); }
 /* Standalone exports preserve these same markers and need no Interface stylesheet. */
 body.lichsoma-chat-log-export .lichsoma-op-message .lichsoma-op-title { text-shadow: none; }
+
+body.lichsoma-speaker-theme-gothic-horror .lichsoma-op-message {
+  --op-bg: #191a21; --op-panel: #292731; --op-text: #e4e3e3;
+  --op-muted: #b1afb9; --op-border: #565662; --op-accent: #c5c7d2;
+  --op-hover: #492534; --op-success: #bac9c4; --op-danger: #ff8994;
+}
+
+body.lichsoma-speaker-theme-fantasy .lichsoma-op-message {
+  --op-bg: #1d1930; --op-panel: #302d45; --op-text: #ece8f7;
+  --op-muted: #c1b9d3; --op-border: #686487; --op-accent: #84ecdd;
+  --op-hover: #3d4a5c; --op-success: #86e3bc; --op-danger: #ff9fab;
+}
+
+body.lichsoma-speaker-theme-orbital .lichsoma-op-message {
+  --op-bg: #101f32; --op-panel: #182e48; --op-text: #e4f5ff;
+  --op-muted: #adcbe0; --op-border: #416584; --op-accent: #a2f3ff;
+  --op-hover: #2d4c63; --op-success: #87e8d6; --op-danger: #ff988b;
+}
+
+body.lichsoma-speaker-theme-detective .lichsoma-op-message {
+    --op-bg: #f6efdc; --op-panel: #e7dbc0; --op-text: #202d40;
+    --op-muted: #625748; --op-border: #ab9876; --op-accent: #883529;
+    --op-hover: #dccbaa; --op-success: #33624e; --op-danger: #922c29; --op-scheme: light;
+}
+body.lichsoma-speaker-theme-neon .lichsoma-op-message {
+    --op-bg: #1a1231; --op-panel: #30214a; --op-text: #f6efff;
+    --op-muted: #c6b7dc; --op-border: #70528c; --op-accent: #61f4ff;
+    --op-hover: #42265d; --op-success: #79efca; --op-danger: #ff8ca8; --op-scheme: dark;
+}

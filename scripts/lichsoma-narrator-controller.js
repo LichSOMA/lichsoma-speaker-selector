@@ -1,3 +1,6 @@
+import { ChatRubyHandler } from './lichsoma-chat-handler.js';
+import { formatFonts } from './lichsoma-font-profiles.js';
+import { buildTypingPlan } from './lichsoma-typing-plan.js';
 /** Owns narrator presentation state and cleanup; message creation stays in the host. */
 import {getPublicNarratorText,isNarratorStateUpdate} from './lichsoma-narrator-policy.js';
 import {LichsomaChatDom} from './lichsoma-chat-dom.js';
@@ -7,6 +10,7 @@ export function createNarratorController(host) {
     lineElement: null,
     textElement: null,
     lineVisible: false,
+    persistentLine: false,
     typingInterval: null,
     typingCompleteTimeout: null,
     fadeTimeout: null,
@@ -143,6 +147,12 @@ export function createNarratorController(host) {
         }
     },
     _updateNarratorLine(active, text = '') {
+        // Mode visibility comes from the GM, including on player clients.
+        state.persistentLine = active === true;
+        if (active && (state.typingInterval || state.typingCompleteTimeout)) return;
+        controller._setNarratorLineVisible(active, text);
+    },
+    _setNarratorLineVisible(active, text = '') {
         state.lineVisible = active === true;
 
         if (active) {
@@ -277,114 +287,15 @@ export function createNarratorController(host) {
             if (plainText) controller._startNarratorTyping(plainText);
         });
     },
-    _splitNarratorGraphemes(value) {
-        const text = String(value ?? '');
-        if (!text) return [];
-
-        try {
-            if (typeof Intl?.Segmenter === 'function') {
-                const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-                return Array.from(segmenter.segment(text), (entry) => entry.segment);
-            }
-        } catch (_) {
-            // Intl.Segmenter를 사용할 수 없는 환경에서는 코드 포인트 단위로 폴백한다.
-        }
-
-        return Array.from(text);
-    },
-    _parseNarratorTypingSegments(text) {
-        const source = String(text ?? '');
-        const segments = [];
-        const rubyPattern = /\[\[([^|\]]+?)\|([^\]]+?)\]\]/g;
-        let cursor = 0;
-        let match;
-
-        const pushPlain = (value) => {
-            if (!value) return;
-            const graphemes = controller._splitNarratorGraphemes(value);
-            if (graphemes.length) segments.push({ type: 'text', graphemes });
-        };
-
-        while ((match = rubyPattern.exec(source)) !== null) {
-            pushPlain(source.slice(cursor, match.index));
-
-            const base = controller._splitNarratorGraphemes(match[1]);
-            const reading = controller._splitNarratorGraphemes(match[2]);
-            if (base.length) {
-                segments.push({ type: 'ruby', base, reading });
-            } else {
-                pushPlain(match[0]);
-            }
-
-            cursor = match.index + match[0].length;
-        }
-
-        pushPlain(source.slice(cursor));
-        return segments;
-    },
     _buildNarratorTypingPlan(text) {
+        // The input is plain text. Only the shared parser can create formatting nodes.
+        const root = document.createElement('div');
+        root.textContent = text;
+        ChatRubyHandler.processFormatting(root);
+        formatFonts(root, true);
         const fragment = document.createDocumentFragment();
-        const steps = [];
-        const segments = controller._parseNarratorTypingSegments(text);
-
-        for (const segment of segments) {
-            if (segment.type === 'text') {
-                const node = document.createTextNode('');
-                fragment.appendChild(node);
-
-                for (const grapheme of segment.graphemes) {
-                    steps.push({ type: 'text', node, grapheme });
-                }
-                continue;
-            }
-
-            const ruby = document.createElement('ruby');
-            ruby.classList.add('lichsoma-ruby', 'lichsoma-narrator-ruby-progress');
-
-            const rb = document.createElement('rb');
-            rb.textContent = '';
-
-            const rt = document.createElement('rt');
-            rt.setAttribute('aria-label', segment.reading.join(''));
-
-            // 완성된 루비 전체 폭을 처음부터 확보하되, 실제 문자는 한 덩어리로 점진 노출한다.
-            const readingShell = document.createElement('span');
-            readingShell.className = 'lichsoma-narrator-ruby-reading-shell';
-            readingShell.setAttribute('aria-hidden', 'true');
-
-            const readingGhost = document.createElement('span');
-            readingGhost.className = 'lichsoma-narrator-ruby-reading-ghost';
-            readingGhost.textContent = segment.reading.join('');
-
-            const readingVisible = document.createElement('span');
-            readingVisible.className = 'lichsoma-narrator-ruby-reading-visible';
-            readingVisible.textContent = '';
-
-            readingShell.append(readingGhost, readingVisible);
-            rt.appendChild(readingShell);
-            ruby.append(rb, rt);
-            fragment.appendChild(ruby);
-
-            const baseLength = segment.base.length;
-            const readingLength = segment.reading.length;
-            for (let index = 0; index < baseLength; index += 1) {
-                const baseVisible = index + 1;
-                const readingVisibleCount = readingLength > 0
-                    ? Math.max(1, Math.min(readingLength, Math.round((baseVisible * readingLength) / baseLength)))
-                    : 0;
-
-                steps.push({
-                    type: 'ruby',
-                    rb,
-                    readingVisible,
-                    baseText: segment.base.slice(0, baseVisible).join(''),
-                    readingText: segment.reading.slice(0, readingVisibleCount).join(''),
-                    grapheme: segment.base[index]
-                });
-            }
-        }
-
-        return { fragment, steps };
+        fragment.append(...root.childNodes);
+        return buildTypingPlan(fragment, 'lichsoma-narrator');
     },
     _clearNarratorTypingTimers() {
         if (state.typingInterval) {
@@ -414,12 +325,11 @@ export function createNarratorController(host) {
         controller._clearNarratorTypingTimers();
         state.lastNarratorSoundAt = 0;
 
-        if (!state.lineElement) {
-            controller._createNarratorLine();
-        }
+        // Reuse the line during consecutive messages, including a pending fade-out.
+        if (!state.lineVisible || !state.lineElement) controller._setNarratorLineVisible(true);
         if (!state.textElement) return;
 
-        const { fragment, steps } = controller._buildNarratorTypingPlan(text);
+        const { fragment, steps, finish } = controller._buildNarratorTypingPlan(text);
         const typingSpeed = Math.max(
             1,
             Number(game.settings.get('lichsoma-speaker-selector', host.SETTINGS.NARRATOR_TYPING_SPEED)) || 100
@@ -439,17 +349,12 @@ export function createNarratorController(host) {
             const step = steps[currentIndex];
             if (!step) return;
 
-            if (step.type === 'text') {
-                step.node.appendData(step.grapheme);
-            } else {
-                step.rb.textContent = step.baseText;
-                step.readingVisible.textContent = step.readingText;
-            }
-
+            step.reveal();
             controller._playNarratorTypingSoundThrottled(step.grapheme);
             currentIndex += 1;
 
             if (currentIndex >= steps.length) {
+                finish();
                 clearInterval(state.typingInterval);
                 state.typingInterval = null;
                 state.typingCompleteTimeout = setTimeout(() => {
@@ -463,6 +368,10 @@ export function createNarratorController(host) {
         advance();
     },
     _stopNarratorTyping() {
+        if (!state.persistentLine && !state.modeActive) {
+            controller._setNarratorLineVisible(false);
+            return;
+        }
         controller._clearNarratorTypingTimers();
 
         if (state.textElement) {

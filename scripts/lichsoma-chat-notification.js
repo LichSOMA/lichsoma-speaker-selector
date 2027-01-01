@@ -321,6 +321,12 @@ export class ChatNotification {
         if (!chatForm) return;
         
         // 인디케이터 요소가 없으면 생성
+        if (this._indicatorElement && this._indicatorElement.parentElement !== chatForm) {
+            this._resizeObserver?.disconnect();
+            this._resizeObserver = null;
+            this._indicatorElement.remove();
+            this._indicatorElement = null;
+        }
         if (!this._indicatorElement) {
             this._createIndicatorElement(chatForm);
         }

@@ -170,22 +170,6 @@ display: block;
     color: rgb(255, 255, 255, 0.75);
 }
 
-/* 머지된 메시지: 포트레잇과 센더 감춤 */
-.chat-log .chat-message.lichsoma-merged .lichsoma-chat-portrait-container {
-    display: none !important;
-}
-
-
-.chat-log .chat-message.lichsoma-merged .message-sender {
-    display: none !important;
-}
-
-
-/* <hr> 뿐인 메시지: 헤더 감춤 */
-.chat-log .chat-message.lichsoma-hr-only .lichsoma-chat-header {
-    display: none !important;
-}
-
 /* narrator-card 메시지: 헤더 감춤 */
 .lichsoma-narrator-card > :is(.lichsoma-chat-header, .message-header) {
     display: none !important;
@@ -263,21 +247,10 @@ display: block;
     line-height: inherit !important;
 }
 
-.chat-scroll .chat-message.lichsoma-merged {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-}
-
-.chat-scroll .chat-message.lichsoma-merged .lichsoma-chat-header:not(:has(.flavor-text)) {
-    display: none !important;
-}
-
-
 /* Long-session performance: allow off-screen older messages to skip layout and paint.
    The most recent 12 messages stay fully rendered to avoid visible pop-in near the bottom. */
 .chat-log.lichsoma-chat-content-visibility
-  > .chat-message[data-message-id]:not(:nth-last-child(-n+12)) {
+  > .chat-message[data-message-id]:not([data-lichsoma-recent]) {
     content-visibility: auto;
     contain-intrinsic-size: auto 120px;
 }

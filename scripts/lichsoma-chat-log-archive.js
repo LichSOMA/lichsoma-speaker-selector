@@ -6,7 +6,9 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
   'use strict';
   
   const MODULE_ID = 'lichsoma-speaker-selector';
-  let archiveSearchAbortController = null;
+  let fileController = null;
+  let windowController = null;
+  let treeRevision = 0;
   
   // 로그 폴더 경로 가져오기
   function getLogFolderPath() {
@@ -185,7 +187,7 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
   }
   
   // HTML 파일 읽기
-  async function readHtmlFile(filePath) {
+  async function readHtmlFile(filePath, signal) {
     let url = filePath;
     try {
       // /data/ 없이 직접 경로 사용
@@ -207,13 +209,14 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
       }
       url = '/' + cleanedParts.join('/');
       
-      const response = await fetch(url);
+      const response = await fetch(url, { signal });
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
       // 인코딩 문제 해결: ArrayBuffer로 읽어서 UTF-8로 디코딩
       const arrayBuffer = await response.arrayBuffer();
+      if (signal.aborted) return null;
       const decoder = new TextDecoder('utf-8');
       let html = decoder.decode(arrayBuffer);
       
@@ -227,6 +230,7 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
       
       return html;
     } catch (error) {
+      if (signal.aborted) return null;
       console.warn(`[${MODULE_ID}] HTML 파일 읽기 실패:`, error);
       console.warn(`[${MODULE_ID}] 시도한 경로:`, filePath);
       console.warn(`[${MODULE_ID}] 전체 URL:`, url);
@@ -276,7 +280,9 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
   
   // 트리 렌더링
   async function renderArchiveTree(container, folderPath = getLogFolderPath(), level = 0, expandedFolders = new Set()) {
+    const revision = ++treeRevision;
     const items = await browseFolder(folderPath);
+    if (revision !== treeRevision || !container.isConnected) return;
     
     if (items.length === 0) {
       if (level === 0) {
@@ -365,20 +371,44 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
         header.addEventListener('click', async (e) => {
           e.stopPropagation();
           
-          // HTML 파일 읽기 및 표시
-          const htmlContent = await readHtmlFile(path);
-          if (htmlContent) {
-            displayHtmlContent(htmlContent);
-          } else {
-            ui.notifications.error(game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.Error.LoadFailed'));
-          }
+          await loadArchiveFile(path, header);
         });
       }
     });
   }
   
+  function setProgress(stage, name) {
+    const status = archiveWindow.querySelector('.lichsoma-archive-progress');
+    status.hidden = !stage;
+    const label = stage ? game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.' + stage) : '';
+    status.querySelector('span').textContent = stage ? label + ' · ' + name : '';
+    status.querySelector('progress').setAttribute('aria-label', label);
+  }
+
+  async function loadArchiveFile(path, header) {
+    if (!archiveWindow?.contains(header)) return;
+    fileController?.abort();
+    fileController = new AbortController();
+    const { signal } = fileController;
+    const name = header.querySelector('.lichsoma-archive-item-name').textContent;
+    setProgress('Reading', name);
+    try {
+      const html = await readHtmlFile(path, signal);
+      if (signal.aborted) return;
+      if (!html) throw new Error('Empty or unavailable archive');
+      setProgress('Rendering', name);
+      // Let the stage label paint before building a potentially large srcdoc.
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      if (!signal.aborted) displayHtmlContent(html, signal);
+    } catch (error) {
+      if (signal.aborted) return;
+      goBackToTree();
+      ui.notifications.error(game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.Error.FileFailed'));
+    }
+  }
+
   // HTML 내용 표시
-  function displayHtmlContent(htmlContent) {
+  function displayHtmlContent(htmlContent, signal) {
     // 기존 표시 영역이 있으면 제거
     const existingViewer = archiveWindow?.querySelector('.lichsoma-archive-html-viewer');
     if (existingViewer) {
@@ -440,153 +470,118 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
     `;
     
     // 검색 기능 스크립트
-    const searchScript = `
+    const searchScript = String.raw`
       <script>
         (function() {
-          let searchQuery = '';
           let currentMatchIndex = -1;
           let matches = [];
-          let originalTextNodes = new Map();
-          
-          // 하이라이트 제거 및 원본 텍스트 복원
+
           function removeHighlights() {
-            document.querySelectorAll('.lichsoma-search-highlight').forEach(el => {
-              const parent = el.parentNode;
-              if (parent) {
-                parent.replaceChild(document.createTextNode(el.textContent), el);
-                parent.normalize();
-              }
-            });
-            
-            // 원본 텍스트 노드 복원
-            originalTextNodes.forEach((originalText, node) => {
-              if (node.parentNode && node.textContent !== originalText) {
-                node.textContent = originalText;
-              }
-            });
-            originalTextNodes.clear();
-          }
-          
-          function findMatches(query) {
-            // 먼저 모든 하이라이트 제거
-            removeHighlights();
-            
-            if (!query) {
-              matches = [];
-              currentMatchIndex = -1;
-              return;
+            const parents = new Set();
+            for (const group of matches) for (const mark of group) {
+              if (!mark.parentNode) continue;
+              parents.add(mark.parentNode);
+              mark.replaceWith(...mark.childNodes);
             }
-            
-            const queryLower = query.toLowerCase();
+            parents.forEach(parent => parent.normalize());
             matches = [];
-            
-            // 원본 텍스트 노드 저장
-            const walker = document.createTreeWalker(
-              document.body,
-              NodeFilter.SHOW_TEXT,
-              {
-                acceptNode: function(node) {
-                  // 스크립트와 스타일 태그 제외
-                  const parent = node.parentElement;
-                  if (parent && (parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE')) {
-                    return NodeFilter.FILTER_REJECT;
-                  }
-                  return NodeFilter.FILTER_ACCEPT;
-                }
-              },
-              false
-            );
-            
-            let node;
-            while (node = walker.nextNode()) {
-              const originalText = node.textContent;
-              originalTextNodes.set(node, originalText);
-              
-              const textLower = originalText.toLowerCase();
-              let searchIndex = 0;
-              
-              // 모든 매치 찾기 (중복 포함)
-              while ((searchIndex = textLower.indexOf(queryLower, searchIndex)) !== -1) {
-                matches.push({
-                  node: node,
-                  index: searchIndex,
-                  length: query.length,
-                  text: originalText
-                });
-                searchIndex += query.length;
-              }
-            }
-            
-            // 하이라이트 적용 (역순으로 적용하여 인덱스 변경 방지)
-            for (let i = matches.length - 1; i >= 0; i--) {
-              const match = matches[i];
-              const node = match.node;
-              
-              try {
-                // 텍스트 노드 분할
-                if (match.index > 0) {
-                  node.splitText(match.index);
-                }
-                const matchNode = match.index === 0 ? node : node.nextSibling;
-                if (matchNode && matchNode.nodeType === Node.TEXT_NODE) {
-                  matchNode.splitText(match.length);
-                  
-                  const mark = document.createElement('mark');
-                  mark.className = 'lichsoma-search-highlight' + (i === currentMatchIndex ? ' active' : '');
-                  
-                  const parent = matchNode.parentNode;
-                  if (parent) {
-                    parent.replaceChild(mark, matchNode);
-                    mark.appendChild(matchNode);
-                  }
-                }
-              } catch (e) {
-                console.warn('하이라이트 적용 실패:', e);
-              }
-            }
+            currentMatchIndex = -1;
           }
-          
-          function scrollToMatch(index) {
-            if (matches.length === 0 || index < 0 || index >= matches.length) return;
-            
-            currentMatchIndex = index;
-            
-            // 모든 하이라이트 업데이트
-            const highlights = document.querySelectorAll('.lichsoma-search-highlight');
-            highlights.forEach((el, idx) => {
-              el.classList.toggle('active', idx === index);
+
+          // A phrase can span script-specific fonts, emphasis and ruby base text.
+          // Keep offsets in the original DOM and never join adjacent messages.
+          function findMatches(query) {
+            removeHighlights();
+            if (!query) return;
+            const escaped = Array.from(query, c => '.*+?^$()[]{}|\\'.includes(c) ? '\\' + c : c).join('');
+            const pattern = new RegExp(escaped, 'giu');
+            let block, text = '', pieces = [];
+            function flush() {
+              let cursor = 0;
+              for (const hit of text.matchAll(pattern)) {
+                const end = hit.index + hit[0].length;
+                while (cursor < pieces.length && pieces[cursor].end <= hit.index) cursor++;
+                const group = [];
+                for (let i = cursor; i < pieces.length && pieces[i].start < end; i++) {
+                  const {node, start, end: limit} = pieces[i];
+                  group.push({node, offset: Math.max(0, hit.index - start),
+                    length: Math.min(end, limit) - Math.max(start, hit.index)});
+                }
+                if (group.length) matches.push(group);
+              }
+              pieces = [];
+              text = '';
+            }
+            // Search ruby readings separately so they do not interrupt a base phrase.
+            const readings = new Map();
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+              const node = walker.currentNode;
+              const parent = node.parentElement;
+              if (!node.length || parent.closest('script,style,noscript,template,[hidden],rp')) continue;
+              const rt = parent.closest('rt');
+              if (rt) {
+                if (!readings.has(rt)) readings.set(rt, []);
+                readings.get(rt).push(node);
+                continue;
+              }
+              const container = parent.closest('li,p,div,section,article,header,footer,button,summary,h1,h2,h3,h4,h5,h6,td,th,pre');
+              if (block !== container) { flush(); block = container; }
+              pieces.push({node, start: text.length, end: text.length + node.length});
+              text += node.data;
+            }
+            flush();
+            for (const nodes of readings.values()) {
+              for (const node of nodes) {
+                pieces.push({node, start: text.length, end: text.length + node.length});
+                text += node.data;
+              }
+              flush();
+            }
+            if (readings.size) matches.sort((a,b) => {
+              if (a[0].node === b[0].node) return a[0].offset - b[0].offset;
+              return a[0].node.compareDocumentPosition(b[0].node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
             });
-            
-            // 스크롤
-            const mark = highlights[index];
-            if (mark) {
-              mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            for (let i = matches.length - 1; i >= 0; i--) {
+              const group = matches[i];
+              for (let j = group.length - 1; j >= 0; j--) {
+                const {node, offset, length} = group[j];
+                const part = offset ? node.splitText(offset) : node;
+                if (length < part.length) part.splitText(length);
+                const mark = document.createElement('mark');
+                mark.className = 'lichsoma-search-highlight';
+                part.replaceWith(mark);
+                mark.appendChild(part);
+                group[j] = mark;
+              }
             }
           }
-          
+
+          function scrollToMatch(index) {
+            if (!matches[index]) return;
+            for (const mark of matches[currentMatchIndex] || []) mark.classList.remove('active');
+            currentMatchIndex = index;
+            for (const mark of matches[index]) {
+              mark.classList.add('active');
+              for (let p = mark.parentElement; p; p = p.parentElement) {
+                if (p.tagName === 'DETAILS') p.open = true;
+              }
+            }
+            matches[index][0].scrollIntoView({behavior:'smooth', block:'center'});
+          }
+
           function search(query) {
-            searchQuery = query;
             findMatches(query);
-            if (matches.length > 0) {
-              currentMatchIndex = 0;
-              scrollToMatch(0);
-            } else {
-              currentMatchIndex = -1;
-            }
+            scrollToMatch(0);
           }
-          
+
           function nextMatch() {
-            if (matches.length === 0) return;
-            currentMatchIndex = (currentMatchIndex + 1) % matches.length;
-            scrollToMatch(currentMatchIndex);
+            if (matches.length) scrollToMatch((currentMatchIndex + 1) % matches.length);
           }
-          
+
           function previousMatch() {
-            if (matches.length === 0) return;
-            currentMatchIndex = (currentMatchIndex - 1 + matches.length) % matches.length;
-            scrollToMatch(currentMatchIndex);
+            if (matches.length) scrollToMatch((currentMatchIndex - 1 + matches.length) % matches.length);
           }
-          
           function postSearchState() {
             parent.postMessage({
               source: 'lichsoma-speaker-selector-archive',
@@ -663,9 +658,8 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
     
     // iframe 로드 후 검색 기능 연결
     iframe.addEventListener('load', () => {
-      archiveSearchAbortController?.abort();
-      archiveSearchAbortController = new AbortController();
-      const { signal } = archiveSearchAbortController;
+      if (signal.aborted || !iframe.isConnected) return;
+      setProgress(null);
 
       const searchInput = searchBar.querySelector('.lichsoma-archive-log-search-input');
       const searchPrev = searchBar.querySelector('.lichsoma-archive-log-search-prev');
@@ -724,7 +718,7 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
       searchPrev?.addEventListener('click', () => postSearchCommand('previous'), { signal });
       searchNext?.addEventListener('click', () => postSearchCommand('next'), { signal });
       postSearchCommand('state');
-    });
+    }, { signal, once: true });
 
     contentDiv.appendChild(iframe);
     viewer.appendChild(searchBar);
@@ -739,8 +733,9 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
   
   // 트리로 돌아가기
   function goBackToTree() {
-    archiveSearchAbortController?.abort();
-    archiveSearchAbortController = null;
+    fileController?.abort();
+    fileController = null;
+    setProgress(null);
     // HTML 뷰어 제거
     const viewer = archiveWindow?.querySelector('.lichsoma-archive-html-viewer');
     if (viewer) {
@@ -788,6 +783,9 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
           <button class="lichsoma-archive-close-btn" title="${game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.Close')}"><i class="fas fa-x"></i></button>
         </div>
       </div>
+      <div class="lichsoma-archive-progress" role="status" hidden>
+        <span></span><progress></progress>
+      </div>
       <div class="lichsoma-grid-window-content">
         <div class="lichsoma-archive-content">
           <div class="lichsoma-archive-search">
@@ -804,11 +802,13 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
     document.body.appendChild(archiveWindow);
     
     // 이벤트 리스너 추가
-    setupArchiveWindowEvents();
+    windowController = new AbortController();
+    setupArchiveWindowEvents(windowController.signal);
     setupSearchEvents();
     
-    // 애니메이션을 위한 클래스 추가
+    const currentWindow = archiveWindow;
     setTimeout(() => {
+      if (!windowController || archiveWindow !== currentWindow) return;
       archiveWindow.classList.add('lichsoma-grid-window-open');
     }, 10);
     
@@ -1031,12 +1031,13 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
       return;
     }
     
-    // 로딩 표시
+    const revision = ++treeRevision;
     tree.innerHTML = `<div style="padding: 16px; text-align: center; color: var(--color-text-secondary);">${game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.Loading')}</div>`;
     
     try {
       // 모든 항목 수집
       const allItems = await collectAllItems();
+      if (revision !== treeRevision || !tree.isConnected) return;
       
       // 검색어로 필터링
       const filteredItems = filterItems(allItems, query);
@@ -1052,6 +1053,7 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
         setupTreeEvents(tree, expandedFolders);
       }
     } catch (error) {
+      if (revision !== treeRevision || !tree.isConnected) return;
       console.error(`[${MODULE_ID}] 검색 중 오류:`, error);
       tree.innerHTML = `<div class="lichsoma-archive-search-empty">${game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.Error.LoadFailed')}</div>`;
     }
@@ -1059,18 +1061,21 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
   
   // 아카이브 창 닫기
   function closeArchiveWindow() {
-    if (archiveWindow) {
-      archiveWindow.classList.remove('lichsoma-grid-window-open');
-      setTimeout(() => {
-        archiveWindow.remove();
-        archiveWindow = null;
-        expandedFolders.clear();
-      }, 200);
-    }
+    if (!archiveWindow) return;
+    fileController?.abort();
+    fileController = null;
+    windowController?.abort();
+    windowController = null;
+    const closing = archiveWindow;
+    archiveWindow = null;
+    expandedFolders.clear();
+    closing.inert = true;
+    closing.classList.remove('lichsoma-grid-window-open');
+    setTimeout(() => closing.remove(), 200);
   }
   
   // 아카이브 창 이벤트 설정
-  function setupArchiveWindowEvents() {
+  function setupArchiveWindowEvents(signal) {
     if (!archiveWindow) return;
     
     // 창 드래그 기능
@@ -1143,7 +1148,8 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
         document.removeEventListener('keydown', handleKeydown);
       }
     };
-    document.addEventListener('keydown', handleKeydown);
+    document.addEventListener('keydown', handleKeydown, { signal });
+    signal.addEventListener('abort', handleMouseUp, { once: true });
   }
   
   // 아카이브 패널 열기 함수
@@ -1211,10 +1217,43 @@ import { SpeakerSelectorCompat } from './lichsoma-speaker-selector-compat.js';
     }
   });
 
+  function addTaskbarArchive() {
+    if (!game.modules.get('lichsoma-taskbar')?.active) return;
+    if (!game.user.isGM && !game.user.can('FILES_BROWSE')) return;
+    const insert = () => {
+      const panel = document.getElementById('taskbar-system-menu-panel');
+      const macros = panel?.querySelector('.system-menu-buttons #menu-macros');
+      if (!macros) return false;
+      if (panel.querySelector('#menu-chat-archive')) return true;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'menu-chat-archive';
+      button.className = 'system-menu-btn';
+      button.title = game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.Title');
+      button.innerHTML = '<i class="fa-solid fa-box-archive" aria-hidden="true"></i><span></span>';
+      button.querySelector('span').textContent = game.i18n.localize('SPEAKERSELECTOR.ChatLogArchive.Menu');
+      button.addEventListener('click', () => {
+        if (!panel.classList.contains('hidden')) window.toggleSystemMenu?.(document.querySelector('.taskbar-logo'));
+        if (!archiveWindow) openChatLogArchive();
+        else (archiveWindow.querySelector('.lichsoma-archive-log-search-input') ?? archiveWindow.querySelector('.lichsoma-archive-search-input'))?.focus();
+      });
+      macros.after(button);
+      return true;
+    };
+    // Taskbar creates its panel asynchronously after ready.
+    if (insert()) return;
+    const observer = new MutationObserver(() => {
+      if (insert()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true });
+    setTimeout(() => observer.disconnect(), 30000);
+  }
+
   // 모듈 초기화 완료 시
   Hooks.once('ready', () => {
     // 로그 폴더 생성 확인
     ensureLogFolderExists();
+    addTaskbarArchive();
     
     // 설정 사이드바가 이미 열려있는 경우를 대비해 버튼 추가 시도
     setTimeout(() => {

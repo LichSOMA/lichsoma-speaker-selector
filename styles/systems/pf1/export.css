@@ -7,6 +7,10 @@
 body.lichsoma-chat-log-export.system-pf1
 .chat-message > .message-content.lichsoma-system-payload {
     background-color: var(--color-light-1, #f0f0e0);
+    color: #26252a;
+    color-scheme: light;
+    padding: 0.4rem;
+    border-radius: 4px;
 }
 
 /* PF1 v11 chat templates use Foundry's flex utility classes. Standalone HTML does not
@@ -25,6 +29,18 @@ body.lichsoma-chat-log-export.system-pf1
     flex: 1;
 }
 
+/* PF1 specifies 36px attributes. Flex growth must not override them. */
+body.system-pf1 .lichsoma-system-payload .card-header.flexrow > img {
+    flex: 0 0 auto;
+    object-fit: contain;
+    max-width: 100%;
+}
+
+body.system-pf1 .lichsoma-system-payload .card-header.flexrow > .item-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 /* The outer message frame remains Speaker Selector-owned even if a PF1 build contains
  * a broad chat-message rule in its compiled stylesheet. */
 body.lichsoma-chat-log-export.system-pf1 .chat-log > .chat-message {
@@ -32,4 +48,51 @@ body.lichsoma-chat-log-export.system-pf1 .chat-log > .chat-message {
     box-shadow: none !important;
     outline: none !important;
     background: none !important;
+}
+
+/* PF1's base sheet grid isn't included in the standalone chat stylesheet. */
+body.system-pf1 .lichsoma-system-payload .defense-card .info-box-joined:is(.ac, .cmd) {
+    display: grid;
+    flex: 1 1 0%;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(78px, 100%), 1fr));
+    gap: 4px;
+    margin: 6px 0;
+}
+body.system-pf1 .lichsoma-system-payload .defense-card .info-box-joined:is(.ac, .cmd) > .info-box {
+    padding: 4px;
+    text-align: center;
+    background: rgb(0 0 0 / 5%);
+    border-radius: 3px;
+}
+body.system-pf1 .lichsoma-system-payload .defense-card .info-box h5 {
+    margin: 0 0 2px;
+    font-size: .9em;
+}
+body.system-pf1 .lichsoma-system-payload .chat-attack table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+body.system-pf1 .lichsoma-system-payload .chat-attack table th {
+    background: #51483e;
+    color: #fff;
+    padding: 4px;
+    text-shadow: none;
+}
+body.system-pf1 .lichsoma-system-payload .chat-attack table td.roll {
+    font-size: 14px;
+    padding: 5px;
+}
+body.system-pf1 .lichsoma-system-payload .item-card .card-content blockquote.item-description {
+    margin: 6px 0;
+    padding: 6px 8px;
+}
+body.system-pf1 .lichsoma-system-payload .item-card blockquote.item-description > p {
+    margin: 0;
+}
+body.system-pf1 .chat-log > .chat-message > .message-content.lichsoma-system-payload
+    > .dice-roll.lichsoma-core-dice :is(.dice-formula, .dice-total, .dice-flavor, .dice-tooltip) {
+    color: #26252a !important;
+    margin-block: 4px;
 }

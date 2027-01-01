@@ -278,3 +278,24 @@
   min-width: 40px;
   text-align: center;
 }
+
+.lichsoma-archive-progress:not([hidden]) {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding: 10px 16px 0;
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+
+.lichsoma-archive-progress span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lichsoma-archive-progress progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--color-warm-1, #ffbb00);
+}
